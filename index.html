@@ -505,6 +505,8 @@ const HEROES=[
  abs:[['Flame of Anor','Spell, 2 Will, in battle: +3 to your chosen die (once per round).'],['Light in the Dark','You and the heroes in your space ignore Darkness.']]},
 {id:'boromir',n:'Boromir',race:'Human',col:'#7a2a2a',sky:['#3a2a2a','#c89a6a'],emb:['shield','sword'],st:{might:4,courage:5,wisdom:7,agility:3,will:2,fate:2},hp:13,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
  abs:[['Horn of Gondor','Once per scenario, free: every hero within 2 spaces recovers 2 Will, and every visible enemy within 2 spaces is stunned (it skips its next activation).'],['Defender of Gondor','+2 to your battle value when enemies attack you (ambushes and provocations).']]},
+{id:'faramir',n:'Faramir',race:'Human',col:'#3f5a3a',sky:['#26332a','#9aa88a'],emb:['bow','star5'],st:{might:3,courage:5,wisdom:5,agility:4,will:3,fate:3},hp:11,dice:3,items:{armor:'cloak',hand:'bow',trinket:'herb'},
+ abs:[['Ranger of Ithilien','Your ranged volleys roll 2 dice (choose one) instead of 1; the enemy still rolls 1.'],['Wise Captain','In Courage and Wisdom tests you roll 3 dice and keep the best 2.']]},
 ];
 const HMAP=Object.fromEntries(HEROES.map(h=>[h.id,h]));
 
@@ -905,8 +907,8 @@ function dieHTML(v,kind,cls='',data=''){const faces=kind==='k'?BLACK:D6F;const p
 const tStat=st=>['wis','will','wisdom'].includes(st)?'wisdom':'courage';
 const cTarget=(h,st)=>h.st[st]-(G.ctx==='search'&&h.id==='bilbo'?1:0);
 async function test(h,stat,need,why){need=need||1;const st=tStat(stat),target=cTarget(h,st);
-  const dice=[d6(),d6()];let spent=0;const sum=dice[0]+dice[1];
-  await modal(`${STAT[st]} Test`,`<p class="why">${esc(why)}</p><p style="text-align:center">${statDot(st,28)} <b>${esc(h.n)}</b> rolls 2 dice · ${STAT[st]} <b>${target}</b>: needs ${target} or more</p><div class="tdice">${dice.map(v=>dieHTML(v,'p','rolling best')).join('')}</div><p class="tot" id="tTot"></p><div class="mb2" id="tWill"></div>`,['Continue'],el=>{
+  const roll=Array.from({length:h.id==='faramir'?3:2},d6).sort((a,b)=>b-a),dice=roll.slice(0,2);let spent=0;const sum=dice[0]+dice[1];
+  await modal(`${STAT[st]} Test`,`<p class="why">${esc(why)}</p><p style="text-align:center">${statDot(st,28)} <b>${esc(h.n)}</b> rolls ${roll.length} dice${roll.length>2?' and keeps the best 2':''} · ${STAT[st]} <b>${target}</b>: needs ${target} or more</p><div class="tdice">${roll.map((v,i)=>dieHTML(v,'p',`rolling${i<2?' best':''}`)).join('')}</div><p class="tot" id="tTot"></p><div class="mb2" id="tWill"></div>`,['Continue'],el=>{
     const upd=()=>{const r=sum+spent;el.querySelector('#tTot').innerHTML=`Result: <b>${dice[0]} + ${dice[1]}${spent?` + ${spent} Will`:''} = ${r}</b> · ${r>=target?'<span class="ok">Passed</span>':'<span class="bad">Failed</span>'}`;
       el.querySelector('#tWill').innerHTML=`<span style="align-self:center;color:var(--mut)">Will ${h.will-spent}/${willMax(h)}</span><button class="btn sm" data-w="-1" ${spent?'':'disabled'}>− Will</button><button class="btn sm" data-w="1" ${h.will-spent>0?'':'disabled'}>+ Will</button>`};
     el.querySelector('#tWill').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;spent=Math.max(0,Math.min(h.will,spent+(+b.dataset.w)));upd()};upd()});
@@ -1069,7 +1071,7 @@ async function battle(e,party,mode,init){const D=E[e.k],ov=$('#battle');ov.hidde
     else{S.msg=S.round===1?`Battle against ${D.n}. Press Fight to roll.`:`Round ${S.round}. Fight on${S.round>3?' (exhaustion: every hero loses 1 Health)':''} or retreat.`;btDraw();
       const a=await btAsk([{k:'fight',t:'Fight'},...(S.round>1?[{k:'retreat',t:'Retreat'}]:[])]);if(a==='retreat'){result='retreat';break}
       if(S.round>3){for(const h of S.party.slice()){if(await hurt(h,1)==='ko')S.party=S.party.filter(x=>x!==h)}if(!S.party.length){result='lost';break}}}
-    for(const h of S.party){const n=volley&&hd(h,e)===1?1:heroDice(h),seq=ITEMS[h.items.hand].archer&&hd(h,e)===1&&mode==='attack';
+    for(const h of S.party){const n=volley&&hd(h,e)===1?(h.id==='faramir'?2:1):heroDice(h),seq=false;
       const r={dice:[],seq,pick:-1,sum:sumIdent(h),str:heroStr(h,S.round===1,h===S.init),bonus:(h.id==='legolas'&&hd(h,e)===1?1:0)+(h.id==='boromir'&&mode!=='attack'?2:0),banner:h.items.trinket==='banner',left:0};S.rolls.set(h,r);
       if(seq){for(let i=0;i<n;i++){r.dice=[d6()];r.left=n-i-1;S.roll=h;S.msg=`${h.n} shoots one die at a time; only the last roll counts.`;btDraw();await sleep(1000);S.roll=null;if(!r.left)break;
         S.msg=`${h.n}: keep ${r.dice[0]} or roll again (${r.left} left)?`;btDraw();if(await btAsk([{k:'again',t:'Roll again'},{k:'go',t:`Keep ${r.dice[0]}`}])==='go')break}r.left=0;r.pick=0}
