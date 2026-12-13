@@ -674,7 +674,23 @@ function heroArt(h){const k=uid();const[a,b]=h.emb;
 const imgKey=(t,id)=>`pom-img-${t}-${id}`;
 // Custom images: this browser first, then images synced to the GitHub repository (assets/images.json).
 const REMOTE={};
-const cimg=k=>store.raw(k)||REMOTE[k]||null;
+// Custom images live in IndexedDB (hundreds of MB) instead of localStorage (about 5 MB).
+const IMG={};let idb=null;
+const lsImgKeys=()=>{const ks=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pom-img-'))ks.push(k)}}catch(e){}return ks};
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('pom-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function idbPut(k,v){IMG[k]=v;if(!idb){try{localStorage.setItem(k,v);return Promise.resolve(true)}catch(e){return Promise.resolve(false)}}
+  return new Promise(res=>{try{const tx=idb.transaction('img','readwrite');tx.objectStore('img').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}})}
+function idbDel(k){delete IMG[k];store.del(k);if(!idb)return Promise.resolve();return new Promise(res=>{try{const tx=idb.transaction('img','readwrite');tx.objectStore('img').delete(k);tx.oncomplete=tx.onerror=()=>res()}catch(e){res()}})}
+async function idbLoad(){idb=await idbOpen();if(!idb)return;
+  await new Promise(res=>{try{const rq=idb.transaction('img','readonly').objectStore('img').openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){IMG[c.key]=c.value;c.continue()}else res()};rq.onerror=()=>res()}catch(e){res()}});
+  for(const k of lsImgKeys()){const v=localStorage.getItem(k);if(v&&await idbPut(k,v))localStorage.removeItem(k)}
+  const on=document.querySelector('.screen.on');if(on&&on.id!=='game')show(on.id);else if(G)render()}
+const localImgKeys=()=>[...new Set([...Object.keys(IMG),...lsImgKeys()])];
+const cimg=k=>IMG[k]||store.raw(k)||REMOTE[k]||null;
+// WebP when the browser can write it; otherwise JPEG (PNG only when the picture has transparency).
+function encodeImg(c){let u=c.toDataURL('image/webp',.86);if(u.startsWith('data:image/webp'))return u;
+  let alpha=false;try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){alpha=true;break}}catch(e){}
+  return alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85)}
 const GH=Object.assign({owner:'',repo:'',branch:'main',token:''},store.get('pom-gh',{}));
 if(!GH.owner&&/\.github\.io$/.test(location.hostname)){GH.owner=location.hostname.split('.')[0];GH.repo=location.pathname.split('/').filter(Boolean)[0]||''}
 const ghOn=()=>!!(GH.owner&&GH.repo&&GH.token);
@@ -699,7 +715,7 @@ const portrait=h=>{const u=cimg(imgKey('hero',h.id));return u?`<img src="${esc(u
 const scArt=id=>{const u=cimg(imgKey('scen',id));return u?`<img src="${esc(u)}" alt="">`:art(id)};
 function pickImage(key,max,cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=()=>{const f=inp.files[0];inp.remove();if(!f)return;const img=new Image();img.onload=()=>{const s=Math.min(1,max/img.width,max/img.height);const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL('image/webp',.86);let ok=true;try{localStorage.setItem(key,url)}catch(e){ok=false;REMOTE[key]=url}URL.revokeObjectURL(img.src);cb();if(ghOn())ghSync(key,url,key.replace(/^pom-img-/,'').replace('-',' ')).then(cb);else if(!ok)note('Storage full','This browser has no room left for more images. Remove one, or set up GitHub sync in Settings.')};img.src=URL.createObjectURL(f)};inp.click()}
+    const url=encodeImg(c);URL.revokeObjectURL(img.src);idbPut(key,url).then(ok=>{if(!ok)REMOTE[key]=url;cb();if(ghOn())ghSync(key,url,key.replace(/^pom-img-/,'').replace('-',' ')).then(cb);else if(!ok)note('Storage full','This browser could not save the image. Set up GitHub sync in Settings to keep it in your repository.')})};img.src=URL.createObjectURL(f)};inp.click()}
 
 // ---------- card html ----------
 function cardArt(c){const ic=c.k==='h'?HMAP[c.o].emb[0]:c.k==='r'?ROLES[c.o].ic:c.k==='w'?'crack':c.l?'leaf':c.s?'star5':'mountain';
@@ -731,18 +747,18 @@ function renderMenu(){const mu=cimg(imgKey('menu','bg'));$('#menuArt').innerHTML
 $('#mNew').onclick=()=>show('scen');
 $('#mSet').onclick=()=>show('settings');
 let sTab='hero';
-const imgBytes=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pom-img-'))n+=(localStorage.getItem(k)||'').length}}catch(e){}return n};
+const imgBytes=()=>localImgKeys().reduce((a,k)=>a+((IMG[k]||store.raw(k)||'').length),0);
 function sCell(type,id,name,pv,cls,max,ratio){const has=!!cimg(imgKey(type,id)),gh=!!REMOTE[imgKey(type,id)];
   return `<div class="scell"><div class="pv ${cls}" style="aspect-ratio:${ratio}">${pv}<span class="tag${has?' c':''}">${has?(gh?'Custom · GitHub':'Custom'):'Default'}</span></div><div class="bd"><h3>${esc(name)}</h3><div class="row2"><button class="btn sm" data-set="${type}|${id}|${max}">Change</button>${has?`<button class="btn sm" data-clr="${type}|${id}">Reset</button>`:''}</div></div></div>`}
 function renderSettings(){document.querySelectorAll('#sTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===sTab));const g=$('#sGrid');g.className='sgrid';
   const mb=(imgBytes()/1048576).toFixed(2);
   const notes={hero:'Portraits appear on hero select, party chips and on the board. A custom portrait replaces the 3D miniature render.',scen:'Shown on the scenario select screen.',enemy:'Shown on the board, the enemy list and the attack window. Images with a transparent background look best as miniatures.',menu:'Background of the main menu.',game:'Game options.',github:'Save your custom images in your GitHub repository so every computer that opens the game sees them.'};
-  $('#sNote').textContent=`${notes[sTab]}${sTab!=='game'?` Images are saved only in this browser (${mb} MB used of about 5 MB).`:''}`;
+  $('#sNote').textContent=`${notes[sTab]}${sTab!=='game'?` Custom images in this browser: ${mb} MB.`:''}`;
   if(sTab==='hero')g.innerHTML=HEROES.map(h=>sCell('hero',h.id,h.n,portrait(h),'','640','3/4')).join('');
   if(sTab==='scen'){g.classList.add('wide');g.innerHTML=SC.map(x=>sCell('scen',x.id,x.n,scArt(x.id),'','1100','16/10')).join('')}
   if(sTab==='enemy')g.innerHTML=Object.keys(E).map(k=>{const im=eImg(k);return sCell('enemy',k,E[k].n,im?`<img src="${esc(im)}" alt="">`:`<svg viewBox="-36 -34 72 80">${piece({kind:'enemy',o:{k,hps:[E[k].hp]}},0,0,24)}</svg>`,'fit','520','1/1')}).join('');
   if(sTab==='menu'){g.classList.add('wide');const mu=cimg(imgKey('menu','bg'));g.innerHTML=sCell('menu','bg','Main menu background',mu?`<img src="${esc(mu)}" alt="">`:menuArt(),'','1600','16/9')}
-  if(sTab==='github'){g.className='gset';const n=Object.keys(REMOTE).length;let local=0;try{for(let j=0;j<localStorage.length;j++)if(localStorage.key(j).startsWith('pom-img-'))local++}catch(e){}
+  if(sTab==='github'){g.className='gset';const n=Object.keys(REMOTE).length;const local=localImgKeys().length;
     g.innerHTML=`<div class="pane" style="display:block"><h3>Repository</h3><p>The images go to <code>assets/images/</code> in the repository, listed in <code>assets/images.json</code>. This works when the game is opened from GitHub Pages; in other places the GitHub API may be blocked.</p>
       <div class="ghf"><label>Owner<input id="ghO" value="${esc(GH.owner)}" autocomplete="off"></label><label>Repository<input id="ghR" value="${esc(GH.repo)}" autocomplete="off"></label><label>Branch<input id="ghB" value="${esc(GH.branch||'main')}" autocomplete="off"></label>
       <label style="grid-column:1/-1">Access token<input id="ghT" type="password" value="${esc(GH.token)}" autocomplete="off" placeholder="github_pat_…"></label></div>
@@ -754,18 +770,18 @@ function renderSettings(){document.querySelectorAll('#sTabs button').forEach(b=>
     $('#ghForget').onclick=()=>{GH.token='';store.set('pom-gh',GH);renderSettings()};
     $('#ghTest').onclick=async()=>{rd();$('#ghMsg').textContent='Testing…';try{const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}`,{headers:{Authorization:`Bearer ${GH.token}`,Accept:'application/vnd.github+json'}});const j=await r.json();
       $('#ghMsg').textContent=r.ok?(j.permissions&&j.permissions.push===false?'Connected, but this token cannot write to the repository.':`Connected to ${j.full_name}. Uploads are ready.`):`GitHub answered ${r.status}: ${j.message||''}`}catch(e){$('#ghMsg').textContent='Could not reach GitHub from here: '+e.message}};
-    $('#ghAll').onclick=async()=>{rd();if(!ghOn())return;const ks=[];try{for(let j=0;j<localStorage.length;j++){const k=localStorage.key(j);if(k.startsWith('pom-img-'))ks.push(k)}}catch(e){}let ok=0;
-      for(const k of ks){$('#ghMsg').textContent=`Uploading ${ok+1}/${ks.length}…`;try{await ghUpload(k,store.raw(k));ok++}catch(e){$('#ghMsg').textContent=`Stopped: ${e.message}`;return}}$('#ghMsg').textContent=`${ok} image${ok===1?'':'s'} uploaded to ${GH.owner}/${GH.repo}.`}}
+    $('#ghAll').onclick=async()=>{rd();if(!ghOn())return;const ks=localImgKeys();let ok=0;
+      for(const k of ks){$('#ghMsg').textContent=`Uploading ${ok+1}/${ks.length}…`;try{await ghUpload(k,IMG[k]||store.raw(k));ok++}catch(e){$('#ghMsg').textContent=`Stopped: ${e.message}`;return}}$('#ghMsg').textContent=`${ok} image${ok===1?'':'s'} uploaded to ${GH.owner}/${GH.repo}.`}}
   if(sTab==='game'){g.className='gset';g.innerHTML=`<div class="pane"><div><h3>Board view</h3><p>3D island or flat 2D map.</p></div><div class="row2"><button class="btn sm${B3.mode==='3d'?' pri':''}" data-view="3d">3D</button><button class="btn sm${B3.mode!=='3d'?' pri':''}" data-view="2d">2D</button></div></div>
     <div class="pane"><div><h3>Custom images</h3><p>${mb} MB stored in this browser.</p></div></div>`}}
 $('#sTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){sTab=b.dataset.t;renderSettings()}};
 $('#sGrid').onclick=e=>{const a=e.target.closest('[data-set]'),c=e.target.closest('[data-clr]'),v=e.target.closest('[data-view]'),au=e.target.closest('[data-auto]');
   if(a){const[t,id,max]=a.dataset.set.split('|');pickImage(imgKey(t,id),+max,renderSettings)}
-  if(c){const[t,id]=c.dataset.clr.split('|'),k=imgKey(t,id);store.del(k);if(ghOn()&&REMOTE[k]){ghRemove(k).then(renderSettings).catch(err=>note('GitHub','Could not remove the image from the repository: '+err.message))}else delete REMOTE[k];renderSettings()}
+  if(c){const[t,id]=c.dataset.clr.split('|'),k=imgKey(t,id);idbDel(k);if(ghOn()&&REMOTE[k]){ghRemove(k).then(renderSettings).catch(err=>note('GitHub','Could not remove the image from the repository: '+err.message))}else delete REMOTE[k];renderSettings()}
   if(v){B3.mode=v.dataset.view;store.set('pom-view',B3.mode);renderSettings()}
   if(au){store.set('pom-auto',au.dataset.auto==='1');renderSettings()}};
 $('#sClear').onclick=async()=>{const i=await modal('Reset all images?','<p style="text-align:center">Every custom portrait, scenario image, enemy image and menu background goes back to the default art.</p>',['Reset all','Cancel']);
-  if(i===0){const ks=[];try{for(let j=0;j<localStorage.length;j++){const k=localStorage.key(j);if(k.startsWith('pom-img-'))ks.push(k)}}catch(e){}ks.forEach(k=>store.del(k));renderSettings()}};
+  if(i===0){await Promise.all(localImgKeys().map(idbDel));renderSettings()}};
 $('#mCont').onclick=()=>{const sv=store.get('pom-save',null);if(sv)loadGame(sv)};
 $('#mHow').onclick=()=>modal('How to Play',`<ul class="rules">
 <li><b>Round:</b> Action phase (2 actions per hero), then the Shadow phase (enemies move and attack, darkness, threat rises). At each new round every hero recovers 1 Will.</li>
@@ -1393,7 +1409,7 @@ $('#b2').onclick=e=>{const g=e.target.closest('.hx');if(g)boardClick(+g.dataset.
 $('#party').onclick=e=>{const b=e.target.closest('.chip');if(!b||busy||!G)return;G.act=+b.dataset.i;render()};
 $('#bInt').onclick=interact;$('#bAtk').onclick=attack;$('#bEnd').onclick=endRound;
 $('#bMenu').onclick=()=>{if(!busy)toMenu()};
-show('menu');loadRemote();
+show('menu');idbLoad();loadRemote();
 }
 </script>
 </body>
