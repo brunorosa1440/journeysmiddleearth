@@ -358,7 +358,7 @@ img.mfig{object-fit:contain!important;object-position:50% 100%!important;padding
 .d3.p .f{background:radial-gradient(circle at 30% 25%,#c9a8ff,#5a2fa0)}.d3.b .f{background:radial-gradient(circle at 30% 25%,#8fd0ff,#1f5f9a)}
 .tdice{display:flex;gap:18px;justify-content:center;margin:18px 0 22px}.brow .bn small{display:block;font:500 11px 'Alegreya Sans',sans-serif;color:var(--mut)}
 .d3.h .f{background:radial-gradient(circle at 30% 25%,#7cf096,#1d8a38)}.d3.r .f{background:radial-gradient(circle at 30% 25%,#ff7a6a,#a3140c)}
-.d3.k .f{background:radial-gradient(circle at 30% 25%,#5a5a5a,#111);display:grid;place-items:center;padding:0}.d3.k .f span{font:900 calc(var(--s)*.46) Cinzel,serif;color:#fff}
+.d3.k .f{background:radial-gradient(circle at 30% 25%,#5a5a5a,#111);display:grid;grid-template:1fr/1fr;place-items:center;padding:0}.d3.k .f span{font:900 calc(var(--s)*.46) Cinzel,serif;color:#fff}
 .d3::before{content:"";position:absolute;left:8%;right:8%;bottom:-9px;height:8px;border-radius:50%;background:#0008;filter:blur(3px)}
 .d3.best::after{content:"";position:absolute;left:22%;right:22%;bottom:-14px;height:4px;border-radius:2px;background:#ffd36b;box-shadow:0 0 8px #ffd36b}
 .d3.best .f{box-shadow:inset 0 0 0 2px #ffd36b,inset 0 -4px 8px #0005}
@@ -380,6 +380,19 @@ img.mfig{object-fit:contain!important;object-position:50% 100%!important;padding
 .rb{width:84px;height:84px;border-radius:50%;border:4px solid #c9a44c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 12px Cinzel,serif;color:#f6ecd2;box-shadow:0 6px 16px #000c}
 .rb small{font-size:11px}.rb.fight{background:radial-gradient(circle at 40% 35%,#3f8fa8,#14394a)}.rb.retreat{background:radial-gradient(circle at 40% 35%,#6a6a6a,#2a2a2a)}
 .rb:disabled{filter:grayscale(1) brightness(.5);cursor:not-allowed}
+.bh.lunge-r{animation:lungeR .55s ease-in-out}.bh.lunge-l{animation:lungeL .55s ease-in-out}
+@keyframes lungeR{40%{transform:translateX(70px) scale(1.07)}100%{transform:none}}@keyframes lungeL{40%{transform:translateX(-70px) scale(1.07)}100%{transform:none}}
+.bh.hit{animation:shake .55s}.bh.hit .bfig{filter:drop-shadow(0 0 16px #ff3a1a)}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px) rotate(-3deg)}40%{transform:translateX(9px) rotate(3deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.slash{position:absolute;inset:8% 12%;z-index:3;pointer-events:none}.slash svg{width:100%;height:100%}
+.slash path{stroke:#fff;stroke-width:6;stroke-linecap:round;fill:none;stroke-dasharray:90;stroke-dashoffset:90;animation:slash .3s ease-out forwards;filter:drop-shadow(0 0 6px #ff5a2a)}
+.slash path:nth-child(2){animation-delay:.06s}.slash path:nth-child(3){animation-delay:.12s}
+@keyframes slash{to{stroke-dashoffset:0}}
+.dmgpop{position:absolute;left:50%;top:18%;z-index:4;font:900 38px Cinzel,serif;color:#ff5a3a;text-shadow:0 2px 6px #000,0 0 12px #000;pointer-events:none;animation:pop 1.05s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,12px) scale(.5)}20%{opacity:1;transform:translate(-50%,0) scale(1.25)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
+.arrowfly{position:fixed;left:18%;top:36%;width:140px;z-index:5;pointer-events:none;animation:fly .55s ease-in forwards}.arrowfly.back{animation-name:flyb;transform:scaleX(-1)}
+.arrowfly path{stroke:#f3e3b8;stroke-width:4;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 6px #ffd36b)}
+@keyframes fly{from{left:18%;opacity:0}15%{opacity:1}to{left:72%;opacity:1}}@keyframes flyb{from{left:72%;opacity:0}15%{opacity:1}to{left:18%;opacity:1}}
 @media(max-width:600px){.d3{--s:38px}.bfig{height:96px}.bh{width:46vw}.bt-str b{font-size:24px}.die{width:38px;height:38px;padding:5px;border-radius:8px}.die i{width:7px;height:7px}.die.k{font-size:18px}.brow{grid-template-columns:58px minmax(0,1fr) auto;gap:6px}.brow .bv b{font-size:18px}.dice{gap:5px}.rb{width:64px;height:64px}.bt-figs{gap:4px}.bt-msg{font-size:15px}}
 </style>
 <div id="battle" hidden><div class="bt-bg" id="btBg"></div>
@@ -488,6 +501,10 @@ const HEROES=[
  abs:[['Dwarven Fury','+1 to your battle value while at half Health or less.'],['Stone-steady','Rolls 1 extra die in battle.']]},
 {id:'legolas',n:'Legolas',mini:'legolas',race:'Elf',col:'#4f7d3a',sky:['#3a5a3a','#b8d07a'],emb:['bow','leaf'],st:{might:3,courage:7,wisdom:7,agility:4,will:2,fate:3},hp:10,dice:3,items:{armor:'cloak',hand:'bow',trinket:'none'},
  abs:[['Keen Eyes','+1 to your chosen die when you attack from an adjacent space.'],['Light Step','Travel moves you 1 extra space.']]},
+{id:'gandalf',n:'Gandalf',race:'Wizard',col:'#8a8f99',sky:['#2f3646','#b8bcc8'],emb:['staff','star'],st:{might:3,courage:5,wisdom:4,agility:3,will:5,fate:3},hp:11,dice:2,items:{armor:'cloak',hand:'staff',trinket:'herb'},
+ abs:[['Flame of Anor','Spell, 2 Will, in battle: +3 to your chosen die (once per round).'],['Light in the Dark','You and the heroes in your space ignore Darkness.']]},
+{id:'boromir',n:'Boromir',race:'Human',col:'#7a2a2a',sky:['#3a2a2a','#c89a6a'],emb:['shield','sword'],st:{might:4,courage:5,wisdom:7,agility:3,will:2,fate:2},hp:13,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
+ abs:[['Horn of Gondor','Once per scenario, free: every hero within 2 spaces recovers 2 Will, and every visible enemy within 2 spaces is stunned (it skips its next activation).'],['Defender of Gondor','+2 to your battle value when enemies attack you (ambushes and provocations).']]},
 ];
 const HMAP=Object.fromEntries(HEROES.map(h=>[h.id,h]));
 
@@ -975,6 +992,7 @@ function spellOpts(h){if(!h||!canAct(h))return[];const o=[];const here=standing(
   if(h.id==='aragorn'&&h.will>=1&&hurtHere.length)o.push({t:'Athelas (1 Will)',f:async h=>{const x=await target(hurtHere,'Athelas');h.will-=1;const r=heal(x,3);log(`${h.n} tends ${x.n} with athelas: +${r} Health.`,'good')}});
   if(h.id==='arwen'&&h.will>=2&&hurtHere.length)o.push({t:'Light of the Eldar (2 Will)',f:async h=>{const x=await target(hurtHere,'Light of the Eldar');h.will-=2;const r=heal(x,4);log(`${h.n}'s light restores ${x.n}: +${r} Health.`,'good')}});
   if(h.id==='elena'&&h.will>=2)o.push({t:'Song of Hope (2 Will)',f:async h=>{h.will-=2;here.forEach(x=>{heal(x,2);if(x!==h)gain(x,1)});log(`${h.n} sings: heroes here recover 2 Health and 1 Will.`,'good')}});
+  if(h.id==='boromir'&&!h.hornUsed)o.push({t:'Horn of Gondor (once)',f:async h=>{h.hornUsed=true;const hs=standing().filter(x=>hd(x,h)<=2),es=G.enemies.filter(e=>eVis(e)&&hd(e,h)<=2);hs.forEach(x=>gain(x,2));es.forEach(e=>e.ex=true);log(`The Horn of Gondor sounds! ${hs.length} hero${hs.length>1?'es':''} recover 2 Will; ${es.length} enem${es.length===1?'y is':'ies are'} stunned.`,'good');await note('Horn of Gondor','The great horn echoes across the land. Your companions take heart, and the enemy falters.')}});
   if(h.items.trinket==='herb'&&h.herb>0&&h.hp<hpMax(h))o.push({t:'Healing Herb: +3 Health',f:async h=>{h.herb--;heal(h,3);log(`${h.n} uses the healing herb.`,'good')}});
   if(h.acts>0&&h.hp<hpMax(h))o.push({t:'Rest (1 action): +3 Health, +1 Will',f:null,rest:1});
   if(h.acts<1&&!h.bushTried&&!h.hidden&&G.tokens.some(t=>t.ty==='bush'&&t.x===h.x&&t.y===h.y))o.push({t:`Hide in the bushes (Wisdom ${h.st.wisdom}+)`,f:async h=>{h.bushTried=true;const s=await test(h,'wisdom',2,'You slip into the undergrowth.');if(s>=2){h.hidden=true;log(`${h.n} is Hidden.`,'good')}}});
@@ -1003,11 +1021,11 @@ $('#btActs').onclick=e=>{const b=e.target.closest('[data-k]');if(b)btPick(b.data
 function figHTML(h){const u=cimg(imgKey('hero',h.id));return h.mini&&!u?`<img class="bm" src="${MINI[h.mini]}" alt="">`:`<span class="bp">${portrait(h)}</span>`}
 function btDraw(){const S=BT.S;if(!S)return;const e=S.e,D=E[e.k];
   $('#btRound').textContent=`${S.volley?'Volley':S.mode==='attack'?'Battle':S.mode==='provoke'?'Provoked':'Ambush'} · Round ${S.round||1}`;
-  $('#btInfo').textContent=S.volley?'Ranged attack: one round, 1 die each side':S.mode==='attack'?'Rounds after the third cost every hero 1 Health':'One round of battle';
+  $('#btInfo').textContent=S.volley?'Ranged attack: one round, 1 die each side':'Fight until one side falls or you retreat · rounds after the third cost every hero 1 Health';
   const strSum=S.party.reduce((a,h)=>a+heroStr(h,S.round===1,h===S.init),0);
   $('#btHV').textContent=S.hv!=null?S.hv:S.party.reduce((a,h)=>a+h.might,0);$('#btHL').textContent=S.hv!=null?'Group battle value':'Group Might';
   $('#btEV').textContent=S.ev!=null?S.ev:(e.hps.length?eStr(e):0);$('#btEL').textContent=S.ev!=null?'Enemy battle value':'Enemy strength';
-  $('#btH').innerHTML=S.party.map(h=>`<div class="bh"><div class="bfig">${figHTML(h)}<span class="bbase" style="background:${h.col}"></span><span class="bstr">${heroStr(h,S.round===1,h===S.init)}</span></div><b>${esc(h.n)}</b><small>${heroDice(h)} dice · Might ${h.might} · Health ${h.hp}/${hpMax(h)} · Fate ${h.fate}${h.shield?` · Shield ${h.shield}`:''}</small></div>`).join('');
+  $('#btH').innerHTML=S.party.map((h,i)=>`<div class="bh" data-i="${i}"><div class="bfig">${figHTML(h)}<span class="bbase" style="background:${h.col}"></span><span class="bstr">${heroStr(h,S.round===1,h===S.init)}</span></div><b>${esc(h.n)}</b><small>${heroDice(h)} dice · Might ${h.might} · Health ${h.hp}/${hpMax(h)} · Fate ${h.fate}${h.shield?` · Shield ${h.shield}`:''}</small></div>`).join('');
   const cu=eCust(e.k);$('#btE').innerHTML=`<div class="bh"><div class="bfig">${!cu&&D.img?`<img class="bm" src="${MINI[D.img]}" alt="">`:`<span class="bp e">${cu?`<img src="${esc(cu)}" alt="">`:enemyArt(e.k)}</span>`}<span class="bbase e"></span><span class="bstr e">${S.es!=null?S.es:eStr(e)}</span></div><b>${esc(D.n)}${D.elite?' ★':''}</b><small>${diceTxt(e)} · willpower ${ewp(e)}${e.hps.length>1?` (${e.hps.length} figures)`:''}</small><span class="wpb"><i style="width:${ewp(e)/(D.hp*(D.fig||1))*100}%"></i></span></div>`;
   let t='';S.party.forEach((h,hi)=>{const r=S.rolls.get(h);if(!r)return;const cv=chosenVal(r);
     t+=`<div class="brow"><span class="bn">${esc(h.n)}<small>Might ${h.might}</small></span><div class="dice">${r.dice.map((v,i)=>{const on=r.pick===i||(r.sum&&r.pick>=0&&v===r.dice[r.pick]);return dieHTML(v,'h',`${S.roll===h||S.anim===hi+':'+i?'rolling':''}${on?' best':''}${S.adj?' click':''}`,`data-h="${hi}" data-i="${i}"`)}).join('')}${r.seq&&r.left?`<span class="dl">${r.left} left</span>`:''}</div><span class="bv">${r.pick<0?'<i style="color:#ffd36b">choose a die</i>':`${cv-(r.mt||0)}${r.mt?` + ${r.mt} Might`:''}${r.str?` + ${r.str}`:''}${r.bonus?` + ${r.bonus}`:''} = <b>${rVal(r)}</b>`}</span></div>`});
@@ -1019,14 +1037,24 @@ $('#btTray').onclick=ev=>{const S=BT.S;const d=ev.target.closest('.d3[data-h]');
   else if(S.tool==='banner'){if(!r.banner||r.bannerUsed)return;r.bannerUsed=true;r.dice[i]=d6();if(r.pick===i){r.pick=-1;h.might+=r.mt||0;r.mt=0}S.anim=hi+':'+i;log(`${h.n} rerolls a die (Banner).`);S.tool='pick'}
   else if(S.tool==='leader'){if(S.leaderUsed)return;S.leaderUsed=true;r.dice[i]=d6();if(r.pick===i){r.pick=-1;h.might+=r.mt||0;r.mt=0}S.anim=hi+':'+i;log('Aragorn rallies: a die is rerolled.');S.tool='pick'}
   else if(S.tool==='flip'){if(S.flipUsed)return;S.flipUsed=true;r.dice[i]=7-r.dice[i];log(`A die is turned to ${r.dice[i]} with the staff.`);S.tool='pick'}
+  else if(S.tool==='flame'){const g=S.party.find(x=>x.id==='gandalf');if(!g||g!==h||g.will<2||S.flameUsed)return;g.will-=2;S.flameUsed=true;r.bonus+=3;log('Gandalf calls the Flame of Anor: +3.','good');S.tool='pick'}
   else if(S.tool==='hymn'){const el=S.party.find(x=>x.id==='elena');if(!el||el.will<1||S.hymnUsed)return;el.will--;S.hymnUsed=true;r.bonus+=2;log(`Elena's Battle Hymn: +2 for ${h.n}.`,'good');S.tool='pick'}
   btDraw();BT.opts=adjOpts();btBar()};
+async function btAnim(side,amt,hit,shot){const atk=side==='h'?'#btH':'#btE',def=side==='h'?'#btE':'#btH';
+  const kick=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+  if(shot){const a=document.createElement('span');a.className='arrowfly'+(side==='e'?' back':'');a.innerHTML='<svg viewBox="0 0 120 20"><path d="M2 10 H100"/><path d="M100 10 L86 3 M100 10 L86 17"/><path d="M2 10 L12 3 M2 10 L12 17"/></svg>';$('#battle').appendChild(a);setTimeout(()=>a.remove(),900);await sleep(420)}
+  else{document.querySelectorAll(atk+' .bh').forEach(el=>kick(el,side==='h'?'lunge-r':'lunge-l'));await sleep(240)}
+  document.querySelectorAll(def+' .bh').forEach(el=>{if(hit&&!hit.includes(+el.dataset.i))return;kick(el,'hit');const f=el.querySelector('.bfig');
+    const sl=document.createElement('span');sl.className='slash';sl.innerHTML='<svg viewBox="0 0 100 100"><path d="M22 14 L80 74"/><path d="M38 8 L92 62"/><path d="M12 32 L66 90"/></svg>';f.appendChild(sl);
+    const p=document.createElement('span');p.className='dmgpop';p.textContent='−'+amt;f.appendChild(p);setTimeout(()=>{sl.remove();p.remove()},1100)});
+  await sleep(900)}
 function adjOpts(){const S=BT.S,o=[];const rs=[...S.rolls.entries()];
   o.push({k:'tool:pick',t:'Choose die',on:S.tool==='pick'});
   if(rs.some(([h])=>h.might>0))o.push({k:'tool:might',t:'Might: +1 to a die',on:S.tool==='might'});
   if(rs.some(([,r])=>r.banner&&!r.bannerUsed))o.push({k:'tool:banner',t:'Banner: reroll one of your dice',on:S.tool==='banner'});
   if(S.party.some(h=>h.id==='aragorn')&&!S.leaderUsed)o.push({k:'tool:leader',t:'Leader of Men: reroll any die',on:S.tool==='leader'});
   if(S.party.some(h=>h.items.hand==='staff')&&!S.flipUsed)o.push({k:'tool:flip',t:'Staff: turn a die over',on:S.tool==='flip'});
+  const gf=S.party.find(x=>x.id==='gandalf');if(gf&&gf.will>=2&&!S.flameUsed)o.push({k:'tool:flame',t:'Flame of Anor (2 Will): +3 to Gandalf',on:S.tool==='flame'});
   const el=S.party.find(x=>x.id==='elena');if(el&&el.will>0&&!S.hymnUsed)o.push({k:'tool:hymn',t:'Battle Hymn (1 Will): +2',on:S.tool==='hymn'});
   rs.forEach(([h,r],hi)=>{if(h.items.trinket==='herb'&&h.herb>0&&!r.herbUsed)o.push({k:`herb:${hi}`,t:`${h.n}: Healing Herb +3`})});
   o.push({k:'go',t:'Confirm',dis:rs.some(([,r])=>r.pick<0)});return o}
@@ -1035,14 +1063,14 @@ async function battle(e,party,mode,init){const D=E[e.k],ov=$('#battle');ov.hidde
   log(`${mode==='attack'?'Battle':mode==='provoke'?'Provoked':'Ambush'}: ${party.map(h=>h.n).join(', ')} vs ${D.n}.`,'sys');
   try{while(true){
     if(!S.party.length||G.over){result='lost';break}
-    S.round++;S.rolls=new Map();S.er=[];S.hv=S.ev=S.es=null;S.flipUsed=S.leaderUsed=S.hymnUsed=false;
+    S.round++;S.rolls=new Map();S.er=[];S.hv=S.ev=S.es=null;S.flipUsed=S.leaderUsed=S.hymnUsed=S.flameUsed=false;
     if(volley){S.msg=`Ranged attack on ${D.n}: one volley, a single round. The shooter rolls 1 die and so do they.`;btDraw();await btAsk([{k:'fight',t:'Shoot'}])}
-    else if(mode==='attack'){S.msg=S.round===1?`Battle against ${D.n}. Press Fight to roll.`:`Round ${S.round}. Fight on${S.round>3?' (exhaustion: every hero loses 1 Health)':''} or retreat.`;btDraw();
+    else if(S.round===1&&mode!=='attack'){S.msg=mode==='provoke'?`${D.n} strike as ${S.party[0].n} moves!${S.party.length>1?' Allies in the space defend together.':''}`:`${D.n} attack! Heroes in the space defend together.`;btDraw();await btAsk([{k:'fight',t:'Defend'}])}
+    else{S.msg=S.round===1?`Battle against ${D.n}. Press Fight to roll.`:`Round ${S.round}. Fight on${S.round>3?' (exhaustion: every hero loses 1 Health)':''} or retreat.`;btDraw();
       const a=await btAsk([{k:'fight',t:'Fight'},...(S.round>1?[{k:'retreat',t:'Retreat'}]:[])]);if(a==='retreat'){result='retreat';break}
       if(S.round>3){for(const h of S.party.slice()){if(await hurt(h,1)==='ko')S.party=S.party.filter(x=>x!==h)}if(!S.party.length){result='lost';break}}}
-    else{S.msg=mode==='provoke'?`${D.n} strike as ${S.party[0].n} moves!${S.party.length>1?' Allies in the space defend together.':''}`:`${D.n} attack! Heroes in the space defend together.`;btDraw();await btAsk([{k:'fight',t:'Defend'}])}
     for(const h of S.party){const n=volley&&hd(h,e)===1?1:heroDice(h),seq=ITEMS[h.items.hand].archer&&hd(h,e)===1&&mode==='attack';
-      const r={dice:[],seq,pick:-1,sum:sumIdent(h),str:heroStr(h,S.round===1,h===S.init),bonus:(h.id==='legolas'&&hd(h,e)===1?1:0),banner:h.items.trinket==='banner',left:0};S.rolls.set(h,r);
+      const r={dice:[],seq,pick:-1,sum:sumIdent(h),str:heroStr(h,S.round===1,h===S.init),bonus:(h.id==='legolas'&&hd(h,e)===1?1:0)+(h.id==='boromir'&&mode!=='attack'?2:0),banner:h.items.trinket==='banner',left:0};S.rolls.set(h,r);
       if(seq){for(let i=0;i<n;i++){r.dice=[d6()];r.left=n-i-1;S.roll=h;S.msg=`${h.n} shoots one die at a time; only the last roll counts.`;btDraw();await sleep(1000);S.roll=null;if(!r.left)break;
         S.msg=`${h.n}: keep ${r.dice[0]} or roll again (${r.left} left)?`;btDraw();if(await btAsk([{k:'again',t:'Roll again'},{k:'go',t:`Keep ${r.dice[0]}`}])==='go')break}r.left=0;r.pick=0}
       else{r.dice=Array.from({length:n},d6);S.roll=h;S.msg=`${h.n} rolls ${n} ${n>1?'dice':'die'}.`;btDraw();await sleep(1000);S.roll=null}}
@@ -1055,26 +1083,26 @@ async function battle(e,party,mode,init){const D=E[e.k],ov=$('#battle');ov.hidde
     S.adj=false;S.hv=[...S.rolls.values()].reduce((a,r)=>a+rVal(r),0);
     const ed=eDice(e);if(volley)ed.n=1;S.ek=ed.k;S.es=eStr(e);S.er=Array.from({length:ed.n},()=>ed.k==='k'?BLACK[Math.floor(Math.random()*6)]:d6());S.msg=`${D.n} roll ${ed.n} ${ed.k==='k'?'black':'red'} ${ed.n>1?'dice':'die'}.`;S.eroll=true;btDraw();S.eroll=false;await sleep(1050);
     S.ev=bestOf(S.er,true)+S.es;const diff=S.hv-S.ev;
-    if(diff>0){const dead=applyHits(e,diff);S.msg=`The heroes win the round by ${diff}: ${D.n} lose ${diff} willpower.`;log(S.msg,'good');btDraw();await btAsk([{k:'go',t:'Continue'}]);if(dead){result='win';break}}
-    else if(diff<0){const dmg=-diff+(D.fe||0);S.msg=`${D.n} win the round by ${-diff}: each hero ${D.rng?'in the battle':'in their space'} loses ${dmg} Health${D.fe?` (${D.fe} from terror)`:''}${!D.rng&&S.party.some(h=>hd(h,e)===1)?'; heroes shooting from an adjacent space are out of reach':''}.`;log(S.msg,'bad');btDraw();await btAsk([{k:'go',t:'Continue'}]);
+    if(diff>0){await btAnim('h',diff,null,volley);const dead=applyHits(e,diff);S.msg=`The heroes win the round by ${diff}: ${D.n} lose ${diff} willpower.`;log(S.msg,'good');btDraw();await btAsk([{k:'go',t:'Continue'}]);if(dead){result='win';break}}
+    else if(diff<0){const dmg=-diff+(D.fe||0);await btAnim('e',dmg,S.party.map((h,i)=>hd(h,e)===1&&!D.rng?-1:i).filter(i=>i>=0),D.rng&&S.party.some(h=>hd(h,e)===1));S.msg=`${D.n} win the round by ${-diff}: each hero ${D.rng?'in the battle':'in their space'} loses ${dmg} Health${D.fe?` (${D.fe} from terror)`:''}${!D.rng&&S.party.some(h=>hd(h,e)===1)?'; heroes shooting from an adjacent space are out of reach':''}.`;log(S.msg,'bad');btDraw();await btAsk([{k:'go',t:'Continue'}]);
       for(const h of S.party.slice()){if(G.over)break;
         if(hd(h,e)===1&&!D.rng){log(`${h.n} attacked from an adjacent space: ${D.n} cannot reach.`,'good');continue}
         if(h.shield>0){const i=await modal('Shield',`<p style="text-align:center">${esc(h.n)} can raise the shield to block all ${dmg} Health (${h.shield} use${h.shield>1?'s':''} left).</p>`,['Raise the shield','Keep it for later']);if(i===0){h.shield--;log(`${h.n} blocks the blow with the shield.`,'good');continue}}
         if(await hurt(h,dmg)==='ko')S.party=S.party.filter(x=>x!==h)}}
     else{S.msg='A tie: nothing happens this round.';btDraw();await btAsk([{k:'go',t:'Continue'}])}
-    if(mode!=='attack'||volley){result='done';break}}}
+    if(volley){result='done';break}}}
   finally{BT.S=null;ov.hidden=true}
   if(result==='win'){killEnemy(e);const winners=S.party;if(winners.length&&!G.over){const h=winners[0];winners.slice(1).forEach(x=>gain(x,1));
     const i=await modal('Victory in battle',`<p style="text-align:center">${esc(D.n)} defeated! ${esc(h.n)} chooses a reward${winners.length>1?'; the other heroes in the battle recover 1 Will':''}.</p>`,['Recover 3 Health','Gain 2 Might','Gain 1 Fate']);
     if(i===0)heal(h,3);if(i===1)h.might+=2;if(i===2)h.fate++;log(`${h.n} takes the reward.`,'good')}}
-  else if(mode==='attack'&&G.enemies.includes(e)){e.hps=e.hps.map(()=>D.hp);log(`${D.n} recover their strength (no winner).`,'bad')}
+  else if(!volley&&result!=='done'&&G.enemies.includes(e)){e.hps=e.hps.map(()=>D.hp);log(`${D.n} recover their strength (no winner).`,'bad')}
   render();return result}
 
 // ---------- shadow phase ----------
 async function endRound(){if(busy||!G||G.over)return;busy=true;G.phase='Shadow';render();
   try{log('Shadow phase','sys');
     for(const e of [...G.enemies]){if(G.over)return;if(!G.enemies.includes(e))continue;if(e.ex){if(eVis(e))log(`${E[e.k].n} are stunned and do not activate.`);continue}await activate(e)}
-    for(const h of standing()){if(G.over)return;const t=tileAt(h);if(isDark(t)&&h.items.trinket!=='lantern'){const s=await test(h,'courage',1,`Darkness: the ${TER[t.t].n.toLowerCase()} weighs on ${h.n}.`);if(s<1)await hurt(h,1)}}
+    for(const h of standing()){if(G.over)return;const t=tileAt(h);if(isDark(t)&&h.items.trinket!=='lantern'&&!standing().some(g=>g.id==='gandalf'&&hd(g,h)===0)){const s=await test(h,'courage',1,`Darkness: the ${TER[t.t].n.toLowerCase()} weighs on ${h.n}.`);if(s<1)await hurt(h,1)}}
     if(G.over)return;
     const r=threatRate();log(`Threat +${r.total}: 2 per hero (${r.heroes}), ${r.tt} threat token${r.tt===1?'':'s'}, ${r.un} for unexplored land.`,'bad');
     await addThreat(r.total);if(G.over)return;
