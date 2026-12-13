@@ -231,12 +231,19 @@ img.mfig{object-fit:contain!important;object-position:50% 100%!important;padding
 <style>
 #game{padding:0 0 20px}
 .hud{position:sticky;top:0;z-index:5;background:linear-gradient(#1d140d,#120c08);border-bottom:2px solid #4a3522;padding:8px max(2vw,10px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
-.track{position:relative;height:22px;display:flex;align-items:center}
-.track .rail{position:absolute;left:10px;right:10px;height:6px;border-radius:3px;background:#3a2a1c;box-shadow:inset 0 1px 3px #000}
-.track .fill{position:absolute;left:10px;height:6px;border-radius:3px;background:linear-gradient(90deg,#7a2a18,#e0582e);transition:width .5s}
-.track .mk{position:absolute;top:2px;width:10px;height:18px;margin-left:-5px;background:#6b4f33;clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%)}
+.track{position:relative;height:40px;display:flex;align-items:flex-end;padding-bottom:6px}
+.track .rail{position:absolute;left:10px;right:10px;bottom:8px;height:10px;border-radius:5px;background:linear-gradient(#1a120b,#3a2a1c);box-shadow:inset 0 1px 3px #000,0 0 0 1px #6b4f33}
+.track .fill{position:absolute;left:10px;bottom:8px;height:10px;border-radius:5px;background:linear-gradient(90deg,#3a0a04,#a8200c 30%,#ff5a14 80%,#ffc040);box-shadow:0 0 10px #ff5a14,0 0 22px #ff3a0a99;transition:width .5s;animation:emb 1.1s ease-in-out infinite alternate}
+.track .fill::before,.track .fill::after{content:'';position:absolute;left:0;right:-6px;bottom:5px;pointer-events:none;transform-origin:50% 100%;-webkit-mask:linear-gradient(90deg,#0003,#000 25%);mask:linear-gradient(90deg,#0003,#000 25%)}
+.track .fill::before{height:34px;background:radial-gradient(ellipse 7px 30px at 50% 100%,#ffe9a0 0,#ff9a1a 35%,#ff3a0acc 60%,#0000 78%) 0 100%/14px 34px repeat-x,radial-gradient(ellipse 5px 22px at 50% 100%,#ffd070 0,#ff5a14 50%,#0000 78%) 7px 100%/21px 26px repeat-x;animation:fl1 .9s linear infinite,flk .23s steps(2) infinite alternate}
+.track .fill::after{height:22px;background:radial-gradient(ellipse 4px 18px at 50% 100%,#fffbe0 0,#ffc23a 40%,#ff6a1a00 78%) 6px 100%/10px 22px repeat-x;animation:fl2 .7s linear infinite,flk .31s steps(2) infinite alternate-reverse}
+@keyframes fl1{to{background-position:-14px 100%,14px 100%}}@keyframes fl2{to{background-position:15px 100%}}
+@keyframes flk{from{transform:scaleY(1)}to{transform:scaleY(.78) skewX(-3deg)}}
+@keyframes emb{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){.track .fill,.track .fill::before,.track .fill::after{animation:none}}
+.track .mk{position:absolute;bottom:4px;width:10px;height:18px;margin-left:-5px;background:#6b4f33;clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%)}
 .track .mk.hit{background:#e0582e}
-.track .bub{position:absolute;top:-4px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e0582e,#6c1f10);border:2px solid #f3d7a0;display:grid;place-items:center;font:900 13px Cinzel,serif;transition:left .5s;box-shadow:0 2px 8px #000}
+.track .bub{position:absolute;bottom:-2px;z-index:2;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e0582e,#6c1f10);border:2px solid #f3d7a0;display:grid;place-items:center;font:900 13px Cinzel,serif;transition:left .5s;box-shadow:0 2px 8px #000}
 .tmax{font:900 18px Cinzel,serif;background:linear-gradient(#b8361f,#6c1f10);padding:4px 14px;border-radius:4px;border:1px solid #f3a68a;white-space:nowrap}
 .objl{font-size:14px;color:#e8dcc0;grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .objl b{color:var(--gold)}
@@ -297,7 +304,7 @@ img.mfig{object-fit:contain!important;object-position:50% 100%!important;padding
   <div class="hud">
     <div class="track" id="track"></div>
     <div class="tmax" id="tMax"></div>
-    <div class="objl"><span id="objTxt"></span><span><b id="rTxt"></b> · <button class="btn sm" id="bMenu">Save &amp; Menu</button></span></div>
+    <div class="objl"><span id="objTxt"></span><span><b id="rTxt"></b> · <button class="btn sm" id="bBook" title="Quests still to do">📖 Quests</button> <button class="btn sm" id="bMenu">Save &amp; Menu</button></span></div>
   </div>
   <div class="gl">
     <div>
@@ -410,6 +417,20 @@ img.mfig{object-fit:contain!important;object-position:50% 100%!important;padding
 <style>
 #modal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:30;padding:14px}
 #modal[hidden]{display:none}
+#modal.book .mw{max-width:980px;background:none;border:0;outline:0;box-shadow:none;padding:0;overflow:visible}
+#modal.book #mT{display:none}
+.bk{display:grid;grid-template-columns:1fr 1fr;padding:16px 14px;border-radius:10px;background:linear-gradient(90deg,#6b3c16,#9a5a22 3%,#6b3c16 6%,#6b3c16 94%,#9a5a22 97%,#6b3c16);box-shadow:0 30px 80px #000,inset 0 0 0 3px #c08a3a}
+.bk .pg{position:relative;min-height:440px;padding:30px 34px 54px;color:#2a1a08;background:radial-gradient(ellipse at 50% 40%,#fbe3a6,#efc676 60%,#d9a24f);font:18px/1.45 Georgia,serif}
+.bk .pg:first-child{border-radius:6px 2px 2px 6px;box-shadow:inset -26px 0 30px -18px #7a3e0c,inset 0 0 40px #a8641f66}
+.bk .pg:last-child{border-radius:2px 6px 6px 2px;box-shadow:inset 26px 0 30px -18px #7a3e0c,inset 0 0 40px #a8641f66}
+.bk h3{font:700 21px Cinzel,serif;text-align:center;color:#2a1a08;padding-bottom:8px;border-bottom:3px solid #2a1a08;margin:0 0 12px}
+.bk p{color:#2a1a08!important;margin:0 0 10px}.bk .br{font-style:italic}.bk .qnow{font-size:15px;font-style:italic;margin-top:12px;color:#5a3a12!important}
+.bk .orn{position:absolute;bottom:22px;left:34px;right:34px;text-align:center;font-style:normal;font-size:22px;color:#2a1a08;border-top:2px solid #2a1a08;line-height:0}
+.ql{list-style:none;margin:0;padding:0}.ql li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:2px solid #2a1a08;font-size:19px;line-height:1.3}
+.ql li.done{color:#7a6240}.ql li.done span+span{text-decoration:line-through;text-decoration-thickness:2px}.ql li.cur{font-weight:700}
+.ql .ck{flex:0 0 22px;font-weight:900;color:#2f6b2a}.ql li.cur .ck{color:#8a2a10}
+#modal.book .mb2{justify-content:flex-end;margin-top:-4px}#modal.book .mb2 .btn{font-size:26px;padding:6px 34px 6px 22px;color:#fff;background:linear-gradient(#3f8a3a,#1d4f1c);border:3px solid #e8c070;clip-path:polygon(0 0,100% 0,84% 50%,100% 100%,0 100%)}
+@media(max-width:700px){.bk{grid-template-columns:1fr}.bk .pg{min-height:0}.bk .pg:first-child,.bk .pg:last-child{border-radius:6px;box-shadow:inset 0 0 40px #a8641f66}}
 .mw{background:linear-gradient(#2e2015,#17100a);border:2px solid var(--edge);outline:1px solid #000;border-radius:8px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;box-shadow:0 24px 70px #000}
 .mw h2{font-size:22px;color:var(--parch);text-align:center;padding-bottom:10px;border-bottom:1px solid var(--edge);margin-bottom:10px}
 .mw p{margin:8px 0;color:#eadfc6}.mw .why{font-style:italic;color:var(--mut)}
@@ -487,25 +508,25 @@ const SDESC={might:'Points spent in battle: +1 to a die per point. Spent points 
 const statDot=(k,sz=40)=>`<span class="sv" style="background:${SCOL[k]};width:${sz}px;height:${sz}px">${icon(SIC[k],'#fff',sz*.55)}</span>`;
 
 const HEROES=[
-{id:'aragorn',n:'Aragorn',race:'Human',col:'#9a6a2a',sky:['#41546b','#c88b4e'],emb:['sword','star'],st:{might:4,courage:6,wisdom:6,agility:3,will:2,fate:2},hp:12,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
+{id:'aragorn',n:'Aragorn',race:'Human',col:'#9a6a2a',sky:['#41546b','#c88b4e'],emb:['sword','star'],st:{might:4,courage:6,wisdom:6,agility:3,will:2,fate:2},str:3,hp:12,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
  abs:[['Leader of Men','Once per battle round, reroll any one die of a hero in the battle.'],['Athelas','Spell, 1 Will: a hero in your space recovers 3 Health.']]},
-{id:'arwen',n:'Arwen',race:'Elf',col:'#6a5aa0',sky:['#2a3156','#8a7ab8'],emb:['star','leaf'],st:{might:2,courage:6,wisdom:5,agility:3,will:4,fate:3},hp:9,dice:2,items:{armor:'cloak',hand:'staff',trinket:'herb'},
+{id:'arwen',n:'Arwen',race:'Elf',col:'#6a5aa0',sky:['#2a3156','#8a7ab8'],emb:['star','leaf'],st:{might:2,courage:6,wisdom:5,agility:3,will:4,fate:3},str:1,hp:9,dice:2,items:{armor:'cloak',hand:'staff',trinket:'herb'},
  abs:[['Light of the Eldar','Spell, 2 Will: a hero in your space recovers 4 Health.'],['Grace of the Firstborn','Your Fate rolls avoid damage on 3+ instead of 4+.']]},
-{id:'beravor',n:'Beravor',race:'Dúnedain',col:'#3d6f4a',sky:['#5a7a8a','#d8e0d4'],emb:['spear','compass'],st:{might:3,courage:7,wisdom:6,agility:4,will:2,fate:2},hp:10,dice:3,items:{armor:'cloak',hand:'spear',trinket:'lantern'},
+{id:'beravor',n:'Beravor',race:'Dúnedain',col:'#3d6f4a',sky:['#5a7a8a','#d8e0d4'],emb:['spear','compass'],st:{might:3,courage:7,wisdom:6,agility:4,will:2,fate:2},str:2,hp:10,dice:3,items:{armor:'cloak',hand:'spear',trinket:'lantern'},
  abs:[['Pathfinder','Sees into adjacent unexplored spaces: their terrain, tokens and whether an enemy (unknown) lurks there. Exploring restores 2 Will.'],['Ambush','+2 to your chosen die in the first round of a battle you start.']]},
-{id:'bilbo',n:'Bilbo',race:'Hobbit',col:'#9a7a2a',sky:['#4f6a3a','#d8c27a'],emb:['door','dagger'],st:{might:2,courage:5,wisdom:6,agility:3,will:2,fate:4},hp:8,dice:2,items:{armor:'cloak',hand:'dagger',trinket:'none'},
+{id:'bilbo',n:'Bilbo',race:'Hobbit',col:'#9a7a2a',sky:['#4f6a3a','#d8c27a'],emb:['door','dagger'],st:{might:2,courage:5,wisdom:6,agility:3,will:2,fate:4},str:1,hp:8,dice:2,items:{armor:'cloak',hand:'dagger',trinket:'none'},
  abs:[['Burglar','Search tests are 1 easier. Enemies attack other heroes first when they can.'],['Unexpected Luck','Your Fate rolls avoid damage on 3+ instead of 4+.']]},
-{id:'elena',n:'Elena',race:'Human',col:'#8a3a4a',sky:['#3a2a3a','#b8786a'],emb:['harp','moon'],st:{might:2,courage:6,wisdom:5,agility:3,will:4,fate:2},hp:9,dice:2,items:{armor:'helm',hand:'staff',trinket:'banner'},
+{id:'elena',n:'Elena',race:'Human',col:'#8a3a4a',sky:['#3a2a3a','#b8786a'],emb:['harp','moon'],st:{might:2,courage:6,wisdom:5,agility:3,will:4,fate:2},str:1,hp:9,dice:2,items:{armor:'helm',hand:'staff',trinket:'banner'},
  abs:[['Battle Hymn','Spell, 1 Will, in battle: +2 to one hero\'s chosen die (once per round).'],['Song of Hope','Spell, 2 Will: each hero in your space recovers 2 Health and 1 Will.']]},
-{id:'gimli',n:'Gimli',mini:'gimli',race:'Dwarf',col:'#8a4b2a',sky:['#5a4a3a','#c8a070'],emb:['axe','mountain'],st:{might:5,courage:8,wisdom:8,agility:2,will:1,fate:2},hp:14,dice:3,items:{armor:'mail',hand:'axe',trinket:'none'},
+{id:'gimli',n:'Gimli',mini:'gimli',race:'Dwarf',col:'#8a4b2a',sky:['#5a4a3a','#c8a070'],emb:['axe','mountain'],st:{might:5,courage:8,wisdom:8,agility:2,will:1,fate:2},str:3,hp:14,dice:3,items:{armor:'mail',hand:'axe',trinket:'none'},
  abs:[['Dwarven Fury','+1 to your battle value while at half Health or less.'],['Stone-steady','Rolls 1 extra die in battle.']]},
-{id:'legolas',n:'Legolas',mini:'legolas',race:'Elf',col:'#4f7d3a',sky:['#3a5a3a','#b8d07a'],emb:['bow','leaf'],st:{might:3,courage:7,wisdom:7,agility:4,will:2,fate:3},hp:10,dice:3,items:{armor:'cloak',hand:'bow',trinket:'none'},
+{id:'legolas',n:'Legolas',mini:'legolas',race:'Elf',col:'#4f7d3a',sky:['#3a5a3a','#b8d07a'],emb:['bow','leaf'],st:{might:3,courage:7,wisdom:7,agility:4,will:2,fate:3},str:2,hp:10,dice:3,items:{armor:'cloak',hand:'bow',trinket:'none'},
  abs:[['Keen Eyes','+1 to your chosen die when you attack from an adjacent space.'],['Light Step','Travel moves you 1 extra space.']]},
-{id:'gandalf',n:'Gandalf',race:'Wizard',col:'#8a8f99',sky:['#2f3646','#b8bcc8'],emb:['staff','star'],st:{might:3,courage:5,wisdom:4,agility:3,will:5,fate:3},hp:11,dice:2,items:{armor:'cloak',hand:'staff',trinket:'herb'},
+{id:'gandalf',n:'Gandalf',race:'Wizard',col:'#8a8f99',sky:['#2f3646','#b8bcc8'],emb:['staff','star'],st:{might:3,courage:5,wisdom:4,agility:3,will:5,fate:3},str:2,hp:11,dice:2,items:{armor:'cloak',hand:'staff',trinket:'herb'},
  abs:[['Flame of Anor','Spell, 2 Will, in battle: +3 to your chosen die (once per round).'],['Light in the Dark','You and the heroes in your space ignore Darkness.']]},
-{id:'boromir',n:'Boromir',race:'Human',col:'#7a2a2a',sky:['#3a2a2a','#c89a6a'],emb:['shield','sword'],st:{might:4,courage:5,wisdom:7,agility:3,will:2,fate:2},hp:13,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
+{id:'boromir',n:'Boromir',race:'Human',col:'#7a2a2a',sky:['#3a2a2a','#c89a6a'],emb:['shield','sword'],st:{might:4,courage:5,wisdom:7,agility:3,will:2,fate:2},str:3,hp:13,dice:3,items:{armor:'shield',hand:'sword',trinket:'banner'},
  abs:[['Horn of Gondor','Once per scenario, free: every hero within 2 spaces recovers 2 Will, and every visible enemy within 2 spaces is stunned (it skips its next activation).'],['Defender of Gondor','+2 to your battle value when enemies attack you (ambushes and provocations).']]},
-{id:'faramir',n:'Faramir',race:'Human',col:'#3f5a3a',sky:['#26332a','#9aa88a'],emb:['bow','star5'],st:{might:3,courage:5,wisdom:5,agility:4,will:3,fate:3},hp:11,dice:3,items:{armor:'cloak',hand:'bow',trinket:'herb'},
+{id:'faramir',n:'Faramir',race:'Human',col:'#3f5a3a',sky:['#26332a','#9aa88a'],emb:['bow','star5'],st:{might:3,courage:5,wisdom:5,agility:4,will:3,fate:3},str:2,hp:11,dice:3,items:{armor:'cloak',hand:'bow',trinket:'herb'},
  abs:[['Ranger of Ithilien','Your ranged volleys roll 2 dice (choose one) instead of 1; the enemy still rolls 1.'],['Wise Captain','In Courage and Wisdom tests you roll 3 dice and keep the best 2.']]},
 ];
 const HMAP=Object.fromEntries(HEROES.map(h=>[h.id,h]));
@@ -570,17 +591,17 @@ function enemyArt(k){const id=uid(),D=E[k];return `<svg viewBox="0 0 200 300" pr
 const eCust=k=>cimg(imgKey('enemy',k));
 const eImg=k=>cimg(imgKey('enemy',k))||(E[k].img?MINI[E[k].img]:null);
 const E={
- aranha:{n:'Forest Spiders',a:'FS',fig:2,hp:3,ar:0,atk:2,kd:'dmg',ns:'agi',mv:2,at:'Spiders drop from the branches on silken lines.',str:0},
- morcego:{n:'Black Forest Bats',a:'BB',fig:3,hp:1,atk:1,kd:'fear',ns:'spi',mv:3,at:'A shrieking cloud of bats swirls around you.',str:0,rd:1},
- reiaranha:{n:'King Spider',a:'KS',fig:1,hp:6,ar:1,atk:3,kd:'dmg',ns:'agi',mv:2,elite:1,at:'The great spider strikes with venomous fangs.',str:2},
- cria:{n:"Ungoliant's Spawn",a:'US',fig:1,hp:10,ar:2,so:1,atk:3,kd:'dmg',fe:2,ns:'might',mv:1,elite:1,boss:1,at:'Ancient hunger and darkness pour over you.',str:1,bd:1},
- troll:{n:'Hill Troll',a:'HT',fig:1,hp:9,ar:2,atk:4,kd:'dmg',ns:'might',mv:1,elite:1,boss:1,img:'troll',fh:.78,at:'The troll swings its massive club.',str:2,rd3:1},
- goblin:{n:'Goblin Snipers',a:'GS',fig:2,hp:2,atk:2,kd:'dmg',ns:'agi',mv:2,rng:1,at:'Black arrows whistle from the shadows.',str:0},
- warg:{n:'Wargs',a:'Wg',fig:2,hp:3,atk:2,kd:'dmg',ns:'agi',mv:3,at:'The wargs leap for your throat.',str:1},
- orc:{n:'Dol Guldur Orcs',a:'DO',fig:2,hp:3,ar:1,atk:2,kd:'dmg',ns:'might',mv:2,img:'orc',at:'Crude blades hack at you.',str:1},
- guarda:{n:'Jailor',a:'Jl',fig:1,hp:4,ar:1,atk:2,kd:'dmg',ns:'might',mv:1,at:'The jailor lashes out with a spiked club.',str:1},
- nazgul:{n:'Nazgûl of Dol Guldur',a:'Nz',fig:1,hp:10,ar:1,so:3,atk:3,kd:'fear',ns:'spi',mv:2,elite:1,boss:1,at:'A cold cry pierces your heart.',str:1,bd:1},
- cacador:{n:'Hunters from Mordor',a:'HM',fig:2,hp:3,ar:1,atk:2,kd:'dmg',ns:'will',mv:2,at:'Hunters close in with nets and knives.',str:1},
+ aranha:{n:'Forest Spiders',a:'FS',fig:2,hp:3,ar:0,atk:2,kd:'dmg',ns:'agi',mv:2,at:'Spiders drop from the branches on silken lines.',str:2},
+ morcego:{n:'Black Forest Bats',a:'BB',fig:3,hp:1,atk:1,kd:'fear',ns:'spi',mv:3,at:'A shrieking cloud of bats swirls around you.',str:1,rd:1},
+ reiaranha:{n:'King Spider',a:'KS',fig:1,hp:6,ar:1,atk:3,kd:'dmg',ns:'agi',mv:2,elite:1,at:'The great spider strikes with venomous fangs.',str:5},
+ cria:{n:"Ungoliant's Spawn",a:'US',fig:1,hp:10,ar:2,so:1,atk:3,kd:'dmg',fe:2,ns:'might',mv:1,elite:1,boss:1,at:'Ancient hunger and darkness pour over you.',str:6,bd:1},
+ troll:{n:'Hill Troll',a:'HT',fig:1,hp:9,ar:2,atk:4,kd:'dmg',ns:'might',mv:1,elite:1,boss:1,img:'troll',fh:.78,at:'The troll swings its massive club.',str:7,rd3:1},
+ goblin:{n:'Goblin Snipers',a:'GS',fig:2,hp:2,atk:2,kd:'dmg',ns:'agi',mv:2,rng:1,at:'Black arrows whistle from the shadows.',str:2},
+ warg:{n:'Wargs',a:'Wg',fig:2,hp:3,atk:2,kd:'dmg',ns:'agi',mv:3,at:'The wargs leap for your throat.',str:3},
+ orc:{n:'Dol Guldur Orcs',a:'DO',fig:2,hp:3,ar:1,atk:2,kd:'dmg',ns:'might',mv:2,img:'orc',at:'Crude blades hack at you.',str:3},
+ guarda:{n:'Jailor',a:'Jl',fig:1,hp:4,ar:1,atk:2,kd:'dmg',ns:'might',mv:1,at:'The jailor lashes out with a spiked club.',str:4},
+ nazgul:{n:'Nazgûl of Dol Guldur',a:'Nz',fig:1,hp:10,ar:1,so:3,atk:3,kd:'fear',ns:'spi',mv:2,elite:1,boss:1,at:'A cold cry pierces your heart.',str:6,bd:1},
+ cacador:{n:'Hunters from Mordor',a:'HM',fig:2,hp:3,ar:1,atk:2,kd:'dmg',ns:'will',mv:2,at:'Hunters close in with nets and knives.',str:3},
 };
 
 // ---------- terrain ----------
@@ -599,12 +620,13 @@ const clueTok=(name,txt,opts)=>async h=>{
   await addThreat(2);log('The lead goes nowhere and time is lost.','bad');return false};
 
 const SC=[
-{id:'mirk',n:'Passage Through Mirkwood',dif:'Introductory',max:72,rate:2,start:[0,2],
+{id:'mirk',n:'Passage Through Mirkwood',dif:'Introductory',max:50,rate:2,start:[0,2],
  map:[" FFbFF F","bbFFUFFF","b.FbFFbE","bFF FbFF"," bFFF.F "],
  intro:'The Elvenking has entrusted you with an urgent message for the Lady of Lothlórien. The shortest road runs through Mirkwood, where the old elven path disappears under webs and shadow.',
  brief:'Find the two waymarks, reach the eastern eaves and survive what waits there.',
  tokens:[{x:4,y:1,ty:'search',id:'marco',lb:'Waymark',gold:1},{x:2,y:4,ty:'search',id:'marco',lb:'Waymark',gold:1},{x:3,y:2,ty:'person',lb:'A lost woodman'},{x:3,y:0,ty:'search'},{x:5,y:3,ty:'threat'},{x:6,y:4,ty:'threat'},{x:1,y:3,ty:'search'},{x:0,y:1,ty:'bush'},{x:6,y:2,ty:'bush'},{x:4,y:1,ty:'statue'}],
- enemies:[['aranha',2,1]],ev:{14:['morcego'],28:['reiaranha'],42:['aranha','morcego'],56:['aranha']},
+ enemies:[['aranha',2,1]],ev:{10:['morcego'],20:['reiaranha'],30:['aranha','morcego'],40:['aranha']},
+ quests:G=>{const m=G.flags.marcos||0;return [['Find the first elven waymark (gold search token)',m>=1],['Find the second elven waymark',m>=2],['Follow the regained path to the eastern eaves (the golden Exit)',!!G.flags.boss],[G.flags.boss?"Defeat Ungoliant's Spawn":'Survive whatever waits at the edge of the forest',!!G.flags.win]]},
  goal:G=>G.flags.boss?"Defeat Ungoliant's Spawn!":(G.flags.marcos||0)<2?`Find the two waymarks (${G.flags.marcos||0}/2), the gold search tokens.`:'Follow the path to the eastern eaves (the golden Exit).',
  on:{marco:async h=>{const r=await pick(h,'Waymark','An elven stone overgrown with moss, its runes almost worn away.',[['Read the runes','wis',2],['Follow the old tracks','will',2]]);
    if(r.pass){G.flags.marcos=(G.flags.marcos||0)+1;log(`Waymark found (${G.flags.marcos}/2).`,'good');if(G.flags.marcos===2)await note('The Path Regained','The runes point east. The edge of the forest is within reach.');return true}
@@ -612,12 +634,13 @@ const SC=[
  enter:async(h,t)=>{if(t.t!=='E'||G.flags.boss)return;if((G.flags.marcos||0)<2){log('Without the waymarks, the path is lost in shadow.','bad');return}
    G.flags.boss=1;spawn('cria',t.x,t.y);await note("Ungoliant's Spawn",'From the darkness descends a vast spider, older than the trees. There is no way past but through her.')},
  kill:e=>{if(e.k==='cria')G.flags.win=1},win:G=>G.flags.win},
-{id:'anduin',n:'Journey Down the Anduin',dif:'Standard',max:72,rate:2,start:[0,2],
+{id:'anduin',n:'Journey Down the Anduin',dif:'Standard',max:50,rate:2,start:[0,2],
  map:["..H.bbR ",".H..UbR ","...b..RR","H.b.bbR "," .HH.bD "],
  intro:'Word of orc movements must reach the south quickly, and the fastest road is the Great River. But a troll has come down from the hills and prowls the bank.',
  brief:'Secure two boats, gather the party at the dock and be ready: the shores of the Anduin are never safe.',
  tokens:[{x:6,y:0,ty:'search',id:'barco',lb:'Moored boat',gold:1},{x:7,y:2,ty:'search',id:'barco',lb:'Moored boat',gold:1},{x:4,y:1,ty:'person',lb:'A woodman'},{x:1,y:4,ty:'search'},{x:5,y:2,ty:'threat'},{x:4,y:3,ty:'search'},{x:4,y:0,ty:'bush'},{x:2,y:3,ty:'bush'},{x:4,y:1,ty:'statue'}],
- enemies:[['troll',3,2]],ev:{16:['goblin'],32:['warg'],48:['orc','goblin']},
+ enemies:[['troll',3,2]],ev:{12:['goblin'],24:['warg'],36:['orc','goblin']},
+ quests:G=>{const b=G.flags.barcos||0;return [['Secure a moored boat on the riverbank',b>=1],['Secure a second boat',b>=2],['Gather every standing hero at the Dock',!!G.flags.amb],['Hold the shore: defeat every enemy',!!(G.flags.amb&&!G.enemies.length)]]},
  goal:G=>(G.flags.barcos||0)<2?`Secure boats on the riverbank (${G.flags.barcos||0}/2).`:!G.flags.amb?'Gather every standing hero at the Dock.':'Ambush on the shore! Defeat every enemy.',
  on:{barco:async h=>{const r=await pick(h,'Moored boat','An elven boat half-hidden in the reeds, tied with sodden ropes.',[['Haul it ashore','might',2],['Untie it deftly','agi',2]]);
    if(r.pass){G.flags.barcos=(G.flags.barcos||0)+1;log(`Boat secured (${G.flags.barcos}/2).`,'good');return true}
@@ -626,15 +649,16 @@ const SC=[
    G.flags.amb=1;spawnNear('goblin',6,4);spawnNear('goblin',6,4);spawnNear('warg',6,4);
    await note('Ambush!','As you push the boats into the water, black arrows whistle from the shore. Goblins and wargs close in on the dock!')},
  win:G=>G.flags.amb&&!G.enemies.length},
-{id:'dol',n:'Escape from Dol Guldur',dif:'Hard',max:60,rate:2,start:[3,0],
+{id:'dol',n:'Escape from Dol Guldur',dif:'Hard',max:50,rate:2,start:[3,0],
  map:["CCCUCCCC","C U CCUC","CCCUC CC","U CCCU C","CCCUCCCE"],
  intro:'Scouting the hill of Dol Guldur, you were ambushed and woke in the dungeons of the fortress. One companion was dragged to another cell.',
  brief:'Recover the stolen gear (the map, the torch and the cell key), free the prisoner and escape before the master of the fortress notices. The last hero you choose starts imprisoned.',
  tokens:[{x:2,y:1,ty:'search',id:'mapa',lb:'The Map',gold:1},{x:6,y:1,ty:'search',id:'tocha',lb:'The Torch',gold:1},{x:0,y:3,ty:'search',id:'chave',lb:'The Cell Key',gold:1},{x:6,y:0,ty:'person',id:'pris',lb:'Locked cell',gold:1},{x:4,y:2,ty:'threat'},{x:3,y:4,ty:'search'},{x:5,y:3,ty:'search'},{x:2,y:2,ty:'barrel'},{x:7,y:2,ty:'barrel'},{x:3,y:2,ty:'table'}],
- enemies:[['guarda',1,4],['orc',4,3]],ev:{12:['orc'],24:['nazgul'],38:['aranha','aranha'],50:['guarda']},
- evText:{24:'An icy cry tears through the fortress. A Nazgûl has awoken and hunts you through the corridors.'},
+ enemies:[['guarda',1,4],['orc',4,3]],ev:{10:['orc'],20:['nazgul'],32:['aranha','aranha'],42:['guarda']},
+ evText:{20:'An icy cry tears through the fortress. A Nazgûl has awoken and hunts you through the corridors.'},
  setup:G=>{if(G.heroes.length>1){const p=G.heroes[G.heroes.length-1];p.prisoner=true;p.x=6;p.y=0;p.acts=0}else G.tokens=G.tokens.filter(t=>t.id!=='pris')},
  noDark:G=>G.flags.tocha,
+ quests:G=>{const q=[['Recover the map of the fortress',!!G.flags.mapa],['Take the burning torch',!!G.flags.tocha],['Steal the cell key',!!G.flags.chave]];if(G.heroes.length>1)q.push(['Free your imprisoned companion',!G.heroes.some(h=>h.prisoner)]);q.push(['Escape: everyone to the Exit',false]);return q},
  goal:G=>{const n=['mapa','tocha','chave'].filter(k=>G.flags[k]).length;const p=G.heroes.some(h=>h.prisoner);
    return `Recover the map, torch and key (${n}/3).${p?' Free the prisoner (needs the key).':''} Then everyone to the Exit.${G.flags.tocha?' The torch wards off darkness.':''}`},
  on:{mapa:itemTok('mapa','The Map','A hastily scrawled map of the fortress lies on a guard table.'),
@@ -645,12 +669,13 @@ const SC=[
      p.prisoner=false;p.x=h.x;p.y=h.y;p.hp=Math.max(3,hpMax(p)-3);p.acts=0;log(`${p.n} is freed and rejoins the party.`,'good');
      await note('Freed!',`${p.n} stumbles out of the cell, bruised but standing, and can act from next round.`);return true}},
  win:G=>G.flags.mapa&&G.flags.tocha&&G.flags.chave&&!G.heroes.some(h=>h.prisoner)&&standing().every(h=>tileAt(h).t==='E')},
-{id:'gollum',n:'The Hunt for Gollum',dif:'Standard',max:76,rate:2,start:[0,2],
+{id:'gollum',n:'The Hunt for Gollum',dif:'Standard',max:50,rate:2,start:[0,2],
  map:[".bH.HH..","b..Ub.H.","..bb..R.","H.R.bF..","..R.FF.U"],
  intro:'Gandalf has asked for your help: the creature called Gollum roams the vales of the Anduin, and what it knows could decide the fate of many.',
  brief:'Follow three clues among the folk and the riverbanks, find its hiding place and take it alive before the hunters from Mordor do.',
  tokens:[{x:3,y:1,ty:'person',id:'p1',lb:'Frightened villagers',gold:1},{x:6,y:3,ty:'search',id:'p2',lb:'Tracks in the mud',gold:1},{x:2,y:4,ty:'person',id:'p3',lb:'An old fisherman',gold:1},{x:0,y:0,ty:'search'},{x:5,y:2,ty:'threat'},{x:1,y:3,ty:'person',lb:'A Dúnedain scout'},{x:1,y:0,ty:'bush'},{x:4,y:3,ty:'bush'},{x:2,y:2,ty:'bush'},{x:3,y:1,ty:'statue'}],
- enemies:[['warg',5,0]],ev:{15:['cacador'],30:['warg','cacador'],45:['cacador'],60:['warg']},
+ enemies:[['warg',5,0]],ev:{10:['cacador'],20:['warg','cacador'],30:['cacador'],40:['warg']},
+ quests:G=>{const g=id=>!G.tokens.some(t=>t.id===id);return [['Question the frightened villagers',g('p1')],['Follow the tracks in the mud',g('p2')],['Win the trust of the old fisherman',g('p3')],["Find Gollum's hiding place and take him alive",!!G.flags.win]]},
  goal:G=>(G.flags.pistas||0)<3?`Find the three gold clues (${G.flags.pistas||0}/3).`:'Capture Gollum in his hiding place.',
  on:{p1:clueTok('Frightened villagers','They speak of a thin thing that steals fish and eggs by night.',[['Calm them','spi',2],['Ask the right questions','wis',2]]),
    p2:clueTok('Tracks in the mud','Bare, long-toed footprints follow the bank.',[['Follow the trail','will',2],['Run after them','agi',2]]),
@@ -809,7 +834,7 @@ $('#mHow').onclick=()=>modal('How to Play',`<ul class="rules">
 <li><b>Courage and Wisdom tests:</b> roll 2 dice. The sum, plus any Will you spend (+1 each), must reach the stat of the hero making the test. Lower is better. Courage covers danger, darkness and force; Wisdom covers searching, hiding, lore and people.</li>
 <li><b>Fate:</b> before losing Health, spend 1 Fate to roll a die: 4 or more avoids that damage.</li>
 <li><b>Health 0:</b> the hero is knocked down, loses 1 Might point, gets back up with 3 Health and loses any remaining actions.</li>
-<li><b>Battles (Andor style):</b> each hero rolls their battle dice and chooses one to use; Might points and items raise it. Heroes in the same space fight together and add their values. The enemy rolls red dice (bosses roll black ones), keeps the highest or the sum of identical dice, and adds its strength. The loser of the round loses the difference: enemies lose willpower, every hero in the battle loses Health. Rerolls only come from a Banner or a hero ability. You may retreat after any round, but the enemy recovers. Rounds after the third cost every hero 1 Health.</li>
+<li><b>Battles (Andor style):</b> each hero rolls their battle dice and chooses one; that die plus the hero's Strength (and weapon bonuses, and any Might points spent) is the hero's value. Heroes in the same space fight together and the group strength is the sum of their values. The enemy rolls red dice (bosses roll black ones), keeps the highest or the sum of identical dice, and adds its Strength (+1 for each extra figure). The loser of the round loses the difference: enemies lose willpower, every hero in the battle loses Health. Rerolls only come from a Banner or a hero ability. You may retreat after any round, but the enemy recovers. Rounds after the third cost every hero 1 Health.</li>
 <li><b>Ranged attacks:</b> with a Bow or Spear you can attack an adjacent space. It is a single round (a volley) in which you and the enemy each roll only 1 die. Melee enemies cannot hurt a hero shooting from an adjacent space.</li>
 <li><b>Items:</b> Banner rerolls one of your dice per round. Shield blocks one lost round (2 uses). Helm and Axe add identical dice. Sword +1, Spear +1, Dagger +2 in the first round, Staff turns a die over, Healing Herb +3 or heals 3, Lantern ignores Darkness, Ring Mail +3 Health, Elven Cloak +1 Fate.</li>
 <li><b>Enemies</b> only show up once their space is explored. Their attacks in the Shadow phase, and provoking them by leaving or interacting in their space, are a single battle round.</li>
@@ -832,7 +857,7 @@ function sheetHTML(h){const has=!!cimg(imgKey('hero',h.id));
   return `<div><div class="por">${portrait(h)}<span class="race">${esc(h.race)}</span></div><div class="pbtns"><button class="btn sm" id="setP">Set portrait</button>${has?'<button class="btn sm" id="clrP">Reset</button>':''}</div></div>
   <div><div class="sname">${esc(h.n)}</div>${SKEYS.map(k=>`<div class="srow" title="${esc(SDESC[k])}"><span class="lb">${STAT[k]}</span><span class="sv" style="background:${SCOL[k]}">${h.st[k]}</span></div>`).join('')}</div>
   <div class="scol"><div class="insp"><svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="10" fill="#a8281c" stroke="#f3e3b8" stroke-width="3"/><g transform="translate(22 18) scale(.56)" fill="#ffd0c8" opacity=".55">${IC.shield}</g></svg><b>${h.hp}</b></div>
-  <div class="fd"><span>Health</span><i style="background:#a8281c">${h.hp}</i></div><div class="fd"><span>Battle dice</span><i style="background:#1b8a3a">${h.dice+(h.id==='gimli'?1:0)}</i></div></div>
+  <div class="fd"><span>Health</span><i style="background:#a8281c">${h.hp}</i></div><div class="fd"><span>Strength</span><i style="background:#b0451e">${h.str}</i></div><div class="fd"><span>Battle dice</span><i style="background:#1b8a3a">${h.dice+(h.id==='gimli'?1:0)}</i></div></div>
   <div class="sab">${h.abs.map(a=>`<b>${esc(a[0])}:</b> ${esc(a[1])}`).join('<br>')}<br><span style="font-size:13px;color:#5c4a2c">${SKEYS.map(k=>`<b>${STAT[k]}</b>: ${esc(SDESC[k])}`).join(' ')}</span></div>`}
 function renderHeroes(){
   $('#hRow').innerHTML=HEROES.map(h=>{const i=S.party.indexOf(h.id);return `<button class="pc${i>=0?' on':''}${S.focus===h.id?' focus':''}" data-h="${h.id}"><span class="nm">${esc(h.n)}</span><span class="pa">${portrait(h)}</span>${i>=0?`<span class="no">${i+1}</span>`:''}</button>`}).join('');
@@ -1001,7 +1026,7 @@ function spellOpts(h){if(!h||!canAct(h))return[];const o=[];const here=standing(
   return o}
 
 // ---------- Andor-style battles ----------
-const heroStr=(h,first,init)=>(h.items.hand==='spear'?1:0)+(h.id==='gimli'&&h.hp*2<=hpMax(h)?1:0)+(h.items.hand==='sword'?1:0)+(first&&h.items.hand==='dagger'?2:0)+(first&&h.hidden?2:0)+(first&&init&&h.id==='beravor'?2:0);
+const heroStr=(h,first,init)=>(h.str||0)+(h.items.hand==='spear'?1:0)+(h.id==='gimli'&&h.hp*2<=hpMax(h)?1:0)+(h.items.hand==='sword'?1:0)+(first&&h.items.hand==='dagger'?2:0)+(first&&h.hidden?2:0)+(first&&init&&h.id==='beravor'?2:0);
 const heroDice=h=>Math.max(1,h.dice+(h.id==='gimli'?1:0)-(h.hp*2<=hpMax(h)?1:0));
 const sumIdent=h=>h.items.hand==='axe'||h.items.armor==='helm';
 const eStr=e=>E[e.k].str+(e.hps.length-1);
@@ -1025,13 +1050,13 @@ function btDraw(){const S=BT.S;if(!S)return;const e=S.e,D=E[e.k];
   $('#btRound').textContent=`${S.volley?'Volley':S.mode==='attack'?'Battle':S.mode==='provoke'?'Provoked':'Ambush'} · Round ${S.round||1}`;
   $('#btInfo').textContent=S.volley?'Ranged attack: one round, 1 die each side':'Fight until one side falls or you retreat · rounds after the third cost every hero 1 Health';
   const strSum=S.party.reduce((a,h)=>a+heroStr(h,S.round===1,h===S.init),0);
-  $('#btHV').textContent=S.hv!=null?S.hv:S.party.reduce((a,h)=>a+h.might,0);$('#btHL').textContent=S.hv!=null?'Group battle value':'Group Might';
+  const live=S.rolls&&S.rolls.size&&[...S.rolls.values()].some(r=>r.pick>=0)?[...S.rolls.values()].reduce((a,r)=>a+(r.pick>=0?rVal(r):0),0):null;const gv=S.hv!=null?S.hv:live;$('#btHV').textContent=gv!=null?gv:strSum;$('#btHL').textContent=gv!=null?'Group battle value':'Group strength';
   $('#btEV').textContent=S.ev!=null?S.ev:(e.hps.length?eStr(e):0);$('#btEL').textContent=S.ev!=null?'Enemy battle value':'Enemy strength';
-  $('#btH').innerHTML=S.party.map((h,i)=>`<div class="bh" data-i="${i}"><div class="bfig">${figHTML(h)}<span class="bbase" style="background:${h.col}"></span><span class="bstr">${heroStr(h,S.round===1,h===S.init)}</span></div><b>${esc(h.n)}</b><small>${heroDice(h)} dice · Might ${h.might} · Health ${h.hp}/${hpMax(h)} · Fate ${h.fate}${h.shield?` · Shield ${h.shield}`:''}</small></div>`).join('');
+  $('#btH').innerHTML=S.party.map((h,i)=>`<div class="bh" data-i="${i}"><div class="bfig">${figHTML(h)}<span class="bbase" style="background:${h.col}"></span><span class="bstr">${heroStr(h,S.round===1,h===S.init)}</span></div><b>${esc(h.n)}</b><small>${heroDice(h)} dice · Might ${h.might}/${h.st.might} · Health ${h.hp}/${hpMax(h)} · Fate ${h.fate}/${fateMax(h)}${h.shield?` · Shield ${h.shield}`:''}</small></div>`).join('');
   const cu=eCust(e.k);$('#btE').innerHTML=`<div class="bh"><div class="bfig">${!cu&&D.img?`<img class="bm" src="${MINI[D.img]}" alt="">`:`<span class="bp e">${cu?`<img src="${esc(cu)}" alt="">`:enemyArt(e.k)}</span>`}<span class="bbase e"></span><span class="bstr e">${S.es!=null?S.es:eStr(e)}</span></div><b>${esc(D.n)}${D.elite?' ★':''}</b><small>${diceTxt(e)} · willpower ${ewp(e)}${e.hps.length>1?` (${e.hps.length} figures)`:''}</small><span class="wpb"><i style="width:${ewp(e)/(D.hp*(D.fig||1))*100}%"></i></span></div>`;
   let t='';S.party.forEach((h,hi)=>{const r=S.rolls.get(h);if(!r)return;const cv=chosenVal(r);
-    t+=`<div class="brow"><span class="bn">${esc(h.n)}<small>Might ${h.might}</small></span><div class="dice">${r.dice.map((v,i)=>{const on=r.pick===i||(r.sum&&r.pick>=0&&v===r.dice[r.pick]);return dieHTML(v,'h',`${S.roll===h||S.anim===hi+':'+i?'rolling':''}${on?' best':''}${S.adj?' click':''}`,`data-h="${hi}" data-i="${i}"`)}).join('')}${r.seq&&r.left?`<span class="dl">${r.left} left</span>`:''}</div><span class="bv">${r.pick<0?'<i style="color:#ffd36b">choose a die</i>':`${cv-(r.mt||0)}${r.mt?` + ${r.mt} Might`:''}${r.str?` + ${r.str}`:''}${r.bonus?` + ${r.bonus}`:''} = <b>${rVal(r)}</b>`}</span></div>`});
-  if(S.er.length){const b=bestOf(S.er,true);t+=`<div class="brow en"><span class="bn">${esc(D.n)}</span><div class="dice">${S.er.map(v=>dieHTML(v,S.ek,`${S.eroll?'rolling':''}${v===b?' best':''}`)).join('')}</div><span class="bv">${b} + ${S.es} = <b>${b+S.es}</b></span></div>`}
+    t+=`<div class="brow"><span class="bn">${esc(h.n)}<small>Might ${h.might}/${h.st.might}</small></span><div class="dice">${r.dice.map((v,i)=>{const on=r.pick===i||(r.sum&&r.pick>=0&&v===r.dice[r.pick]);return dieHTML(v,'h',`${S.roll===h||S.anim===hi+':'+i?'rolling':''}${on?' best':''}${S.adj?' click':''}`,`data-h="${hi}" data-i="${i}"`)}).join('')}${r.seq&&r.left?`<span class="dl">${r.left} left</span>`:''}</div><span class="bv">${r.pick<0?'<i style="color:#ffd36b">choose a die</i>':`${cv-(r.mt||0)}${r.mt?` + ${r.mt} Might`:''}${r.str?` + ${r.str} Str`:''}${r.bonus?` + ${r.bonus}`:''} = <b>${rVal(r)}</b>`}</span></div>`});
+  if(S.er.length){const b=bestOf(S.er,true);t+=`<div class="brow en"><span class="bn">${esc(D.n)}</span><div class="dice">${S.er.map(v=>dieHTML(v,S.ek,`${S.eroll?'rolling':''}${v===b?' best':''}`)).join('')}</div><span class="bv">${b} + ${S.es} Str = <b>${b+S.es}</b></span></div>`}
   $('#btTray').innerHTML=t||'<p class="bwait">The dice wait.</p>';S.anim=null;$('#btMsg').textContent=S.msg||''}
 $('#btTray').onclick=ev=>{const S=BT.S;const d=ev.target.closest('.d3[data-h]');if(!S||!S.adj||!d)return;const hi=+d.dataset.h,i=+d.dataset.i,h=S.party[hi],r=S.rolls.get(h);
   if(S.tool==='pick'){if(r.pick!==i)r.mt=0;r.pick=i}
@@ -1182,13 +1207,13 @@ function heroPane(h){const it=h.items;
   const pips=(n,m,c)=>Array.from({length:Math.max(m,n)},(_,i)=>`<i style="background:${i<n?c:'#5a4630'}"></i>`).join('');
   return `<h3>${esc(h.n)}${h.hidden?'<span class="hid">Hidden</span>':''}</h3><div class="mini"><div class="av">${portrait(h)}</div><div>
    <div class="bar2"><span>Health</span><span class="b"><i style="width:${h.hp/hpMax(h)*100}%;background:#c0392b"></i></span><span>${h.hp}/${hpMax(h)}</span></div>
-   <div class="stx"><span title="${esc(SDESC.might)}"><b style="color:#ff8a70">Might</b> ${h.might}</span><span title="${esc(SDESC.courage)}"><b style="color:#c9a8ff">Courage</b> ${h.st.courage}+</span><span title="${esc(SDESC.wisdom)}"><b style="color:#7fd8d0">Wisdom</b> ${h.st.wisdom}+</span><span title="${esc(SDESC.agility)}"><b style="color:#9fe08a">Agility</b> ${moveAllow(h)}</span></div>
+   <div class="stx"><span title="${esc(SDESC.might)}"><b style="color:#ff8a70">Might</b> ${h.might}/${h.st.might}</span><span title="${esc(SDESC.courage)}"><b style="color:#c9a8ff">Courage</b> ${h.st.courage}+</span><span title="${esc(SDESC.wisdom)}"><b style="color:#7fd8d0">Wisdom</b> ${h.st.wisdom}+</span><span title="${esc(SDESC.agility)}"><b style="color:#9fe08a">Agility</b> ${moveAllow(h)}</span></div>
    <div class="stx"><span title="${esc(SDESC.will)}"><b style="color:#f3d27a">Will</b> <span class="pips">${pips(h.will,willMax(h),'#f3d27a')}</span></span><span title="${esc(SDESC.fate)}"><b style="color:#7fc0f0">Fate</b> <span class="pips">${pips(h.fate,fateMax(h),'#7fc0f0')}</span></span></div>
-   <div class="stx"><span><b>Battle dice</b> ${heroDice(h)}</span></div></div></div>
+   <div class="stx"><span title="Added to your chosen die in every battle round (plus weapon bonuses)."><b style="color:#ff9a5a">Strength</b> ${heroStr(h,false,false)}</span><span><b>Battle dice</b> ${heroDice(h)}</span></div></div></div>
    <div class="gear">${h.abs.map(a=>`<div><b>${esc(a[0])}:</b> ${esc(a[1])}</div>`).join('')}
    ${['hand','armor','trinket'].filter(k=>it[k]!=='none').map(k=>`<div><b>${esc(ITEMS[it[k]].n)}</b>${it[k]==='shield'?` (${h.shield} left)`:''}${it[k]==='herb'?` (${h.herb} left)`:''}: ${esc(ITEMS[it[k]].d)}</div>`).join('')}</div>`}
 function render(){if(!G)return;renderHud();boardRender();const h=cur();
-  $('#party').innerHTML=G.heroes.map((q,i)=>`<button class="chip${i===G.act&&!G.over?' on':''}${q.prisoner?' out':''}" data-i="${i}"><span class="av">${portrait(q)}</span><span class="tx"><b>${esc(q.n)}${q.hidden?' ◌':''}</b>${q.prisoner?'Prisoner':`<span class="pips">${[0,1].map(j=>`<i class="${j<q.acts?'on':''}"></i>`).join('')}</span>${q.mp?` +${q.mp} move${q.mp>1?'s':''}`:''} · HP ${q.hp}/${hpMax(q)} · M ${q.might} · W ${q.will} · F ${q.fate}`}</span></button>`).join('');
+  $('#party').innerHTML=G.heroes.map((q,i)=>`<button class="chip${i===G.act&&!G.over?' on':''}${q.prisoner?' out':''}" data-i="${i}"><span class="av">${portrait(q)}</span><span class="tx"><b>${esc(q.n)}${q.hidden?' ◌':''}</b>${q.prisoner?'Prisoner':`<span class="pips">${[0,1].map(j=>`<i class="${j<q.acts?'on':''}"></i>`).join('')}</span>${q.mp?` +${q.mp} move${q.mp>1?'s':''}`:''} · HP ${q.hp}/${hpMax(q)} · M ${q.might}/${q.st.might} · W ${q.will}/${willMax(q)} · F ${q.fate}/${fateMax(q)}`}</span></button>`).join('');
   const can=canAct(h);
   $('#hint').innerHTML=G.over?'<b>Scenario over.</b>':busy?`<b>${G.phase} phase…</b>`:h?`<b>${esc(h.n)}</b> · ${h.acts} action${h.acts===1?'':'s'}${h.mp?` · ${h.mp} move${h.mp>1?'s':''} left`:''}. ${can?(h.mp?'Tap an adjacent hex to keep moving.':h.acts?`Tap an adjacent hex to Travel (${moveAllow(h)} spaces).`:'Turn done: pick another hero or end the round.'):'Select another hero or end the round.'}`:'';
   $('#bInt').disabled=!(can&&h.acts>0&&G.tokens.some(t=>t.x===h.x&&t.y===h.y&&t.ty!=='bush'&&tileAt(t).exp));
@@ -1426,15 +1451,20 @@ $('#bCam').onclick=()=>{if(B3.ready&&G)b3aim(true)};
 // ---------- start / load ----------
 function mkHero(id){const d=HMAP[id];const h={...d,st:{...d.st},abs:d.abs.map(a=>a.slice()),items:{...S.items[id]},hpBase:d.hp,acts:2,mp:0,prisoner:false,hidden:false,bushTried:false};
   h.hp=hpMax(h);h.might=h.st.might;h.will=willMax(h);h.fate=fateMax(h);h.shield=h.items.armor==='shield'?ITEMS.shield.uses:0;h.herb=h.items.trinket==='herb'?1:0;return h}
+async function showBook(first){if(!G||!G.sc)return;const sc=G.sc,q=sc.quests?sc.quests(G):[[sc.goal(G),false]];const nx=q.findIndex(x=>!x[1]);
+  const m=$('#modal');m.classList.add('book');
+  await modal(sc.n,`<div class="bk"><div class="pg"><h3>${esc(sc.n)}</h3><p>${esc(sc.intro)}</p><p class="br">${esc(sc.brief)}</p><i class="orn">❦</i></div><div class="pg"><h3>Quests</h3><ul class="ql">${q.map((x,i)=>`<li class="${x[1]?'done':i===nx?'cur':''}"><span class="ck">${x[1]?'✔':i===nx?'➤':''}</span><span>${esc(x[0])}</span></li>`).join('')}</ul>${!first?`<p class="qnow">${esc(sc.goal(G))}</p>`:''}<i class="orn">❦</i></div></div>`,['✔']);
+  m.classList.remove('book')}
 function startGame(){const sc=SMAP[S.sc];S.party.forEach(id=>{if(!S.items[id])S.items[id]={...HMAP[id].items};for(const k of['armor','hand','trinket'])if(!ITEMS[S.items[id][k]])S.items[id][k]=HMAP[id].items[k]});
-  G={v:4,sc,max:sc.max-(S.diff==='hard'?10:0),diff:S.diff,W:sc.map[0].length,H:sc.map.length,tiles:{},tokens:sc.tokens.map(t=>({...t})),enemies:[],threat:0,round:1,phase:'Actions',flags:{},fired:new Set(),log:[],over:false,act:0};
+  G={v:4,sc,max:sc.max-(S.diff==='hard'?8:0),diff:S.diff,W:sc.map[0].length,H:sc.map.length,tiles:{},tokens:sc.tokens.map(t=>({...t})),enemies:[],threat:0,round:1,phase:'Actions',flags:{},fired:new Set(),log:[],over:false,act:0};
   sc.map.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!==' ')G.tiles[x+','+y]={x,y,t:c,exp:false}}));
   G.heroes=S.party.map(id=>{const h=mkHero(id);h.x=sc.start[0];h.y=sc.start[1];return h});
   tile(...sc.start).exp=true;sc.enemies.forEach(([k,x,y])=>spawn(k,x,y));sc.setup&&sc.setup(G);G.log=[];log('Round 1','sys');
   show('game');render();save();
-  note(sc.n,`${sc.intro} ${sc.brief}`)}
-function loadGame(o){if(!o.v||o.v<4){store.del('pom-save');note('Old save','This saved journey comes from an older version of the rules and cannot be continued. Start a New Game.');renderMenu();return}
+  showBook(true)}
+function loadGame(o){(o.heroes||[]).forEach(h=>{if(h&&h.str==null&&HMAP[h.id])h.str=HMAP[h.id].str});if(!o.v||o.v<4){store.del('pom-save');note('Old save','This saved journey comes from an older version of the rules and cannot be continued. Start a New Game.');renderMenu();return}
   G={...o,sc:SMAP[o.sc],fired:new Set(o.fired)};busy=false;show('game');render()}
+$('#bBook').onclick=()=>{if(!busy)showBook(false)};$('#objTxt').onclick=()=>{if(!busy)showBook(false)};
 $('#b2').onclick=e=>{const g=e.target.closest('.hx');if(g)boardClick(+g.dataset.x,+g.dataset.y)};
 $('#party').onclick=e=>{const b=e.target.closest('.chip');if(!b||busy||!G)return;G.act=+b.dataset.i;render()};
 $('#bInt').onclick=interact;$('#bAtk').onclick=attack;$('#bEnd').onclick=endRound;
